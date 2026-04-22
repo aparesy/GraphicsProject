@@ -5,9 +5,13 @@ On convient que les coordonnées monde sont dans [-1000,1000] selon x et y
 # Todo
 
 Trouver un nom pour le projet
-Terrain
+Terrain -> Apply the texture on the terrain in a coherent way
 Ciel
 Musique
+
+# Conseils
+
+Utiliser une référence artistique
 
 
 
