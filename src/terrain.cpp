@@ -16,7 +16,7 @@ float terrain_structure::evaluate_height(float x, float y) const
 {
     x/=10.0f;
     y/=10.0f;
-    return 10.0f * noise_perlin(vec2(x+400.f,y+400.f)*0.01f, 3, 1.3f, 3.0f) - 100.0f;
+    return 10.0f * noise_perlin(vec2(x+400.f,y+400.f)*0.01f, 3, 1.3f, 3.0f)-16.0f;
 }
 
 float terrain_structure::evaluate_height_normalized(float u, float v) const {
@@ -27,6 +27,7 @@ mesh terrain_structure::create_mesh() const
 {
     mesh terrain;
     terrain.position.resize(N*N);
+    terrain.uv.resize(N*N);
 
     // Fill terrain geometry
     for(int ku=0; ku<N; ++ku)
@@ -46,6 +47,7 @@ mesh terrain_structure::create_mesh() const
 
             // Store vertex coordinates
             terrain.position[kv+N*ku] = {x, y, z};
+            terrain.uv[kv+N*ku] = {u,v}; // Une période correspond à 1/1000 de longueur
         }
     }
 
