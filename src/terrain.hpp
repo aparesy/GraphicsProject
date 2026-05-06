@@ -5,7 +5,7 @@
 // Generates a random world using Perlin noise
 
 struct terrain_structure {
-	int N = 1000;          // number of samples per direction
+	int N = 500;          // number of samples per direction
 	float length = 2000.0f; // terrain size in world coordinates [-length/2, length/2]
 
 	// Convert normalized coordinate u in [0,1] to world coordinate in [-length/2, length/2]
