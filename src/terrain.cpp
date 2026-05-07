@@ -55,7 +55,7 @@ mesh terrain_structure::create_mesh() const
 
             // Store vertex coordinates
             terrain.position[kv+N*ku] = {x, y, z};
-            terrain.uv[kv+N*ku] = {u*1.f,v*1.f}; // Une période correspond à 1/1000 de longueur
+            terrain.uv[kv+N*ku] = {u*3.f,v*3.f}; // Une période correspond à 1/1000 de longueur
         }
     }
 

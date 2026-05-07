@@ -45,7 +45,7 @@ void scene_structure::initialize()
 	mesh terrain_mesh = terrain_data.create_mesh();
 	terrain.initialize_data_on_gpu(terrain_mesh);
 
-	terrain.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/rock_terrain.jpg");
+	terrain.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/rock_terrain.jpg", GL_REPEAT, GL_REPEAT);
 
 
 	tree.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/palm_tree/palm_tree.obj"));
