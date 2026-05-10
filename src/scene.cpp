@@ -46,7 +46,7 @@ void scene_structure::initialize()
 	terrain.initialize_data_on_gpu(terrain_mesh);
 
 	terrain.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/rock_terrain.jpg", GL_REPEAT, GL_REPEAT);
-	terrain.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow.jpg", GL_REPEAT, GL_REPEAT);
+	terrain.supplementary_texture["snow"].load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow.jpg", GL_REPEAT, GL_REPEAT);
 
 	tree.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/palm_tree/palm_tree.obj"));
 	tree.model.rotation = rotation_transform::from_axis_angle({ 1,0,0 }, Pi / 2.0f);

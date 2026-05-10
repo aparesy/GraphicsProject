@@ -29,6 +29,8 @@ layout(location=0) out vec4 FragColor;
 // ***************************************************** //
 
 uniform sampler2D image_texture;   // Texture image identifiant
+uniform sampler2D snow; // ce sera la texture de la neige
+
 
 uniform mat4 view;       // View matrix (rigid transform) of the camera - to compute the camera position
 
@@ -45,6 +47,7 @@ struct phong_structure {
 
 // Settings for texture display
 struct texture_settings_structure {
+
 	bool use_texture;       // Switch the use of texture on/off
 	bool texture_inverse_v; // Reverse the texture in the v component (1-v)
 	bool two_sided;         // Display a two-sided illuminated surface (doesn't work on Mac)
@@ -61,6 +64,12 @@ struct material_structure
 }; 
 
 uniform material_structure material;
+
+//function to blend textures
+vec4 blendTextures(sampler2D t1, sampler2D t2, vec2 uv, float h, float edge, float range) {
+    float blend = smoothstep(edge - range, edge + range, h);
+    return mix(texture(t1, uv), texture(t2, uv), blend);
+}
 
 
 void main()
@@ -107,10 +116,32 @@ void main()
 	}
 
 	// Get the current texture color
+	
 	vec4 color_image_texture = texture(image_texture, uv_image);
+	/*
+	if (material.texture_settings.is_terrain){
+		float height = fragment.position[2];
+		if (height < 30.0f){
+		color_image_texture = texture(image_texture_1 , uv_image)
+		}
+		else { if (height  < 40.0f ){
+			color_image_texture = texture (blendTextures (image_texture_0 , image_texture_1 , uv , height , 35.0f ,5.0f), uv_image);
+			else color_image_texture = texture(image_texture_1 , uv_image)}
+	}
+	*/
 	if(material.texture_settings.use_texture == false) {
 		color_image_texture=vec4(1.0,1.0,1.0,1.0);
 	}
+
+	vec4 color_image_texture_2 = texture(snow,uv_image);
+	float height = fragment.position[2];
+		if (height < -45.0f) color_image_texture = texture(image_texture, uv_image);
+		else {
+			if (height < -10.0f) color_image_texture = blendTextures (image_texture , snow , fragment.uv , height , -30.0f ,15.0f);
+			else color_image_texture = texture(snow , uv_image);
+		}
+
+
 	
 	// Compute Shading
 	// *************************************** //
