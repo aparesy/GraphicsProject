@@ -118,30 +118,24 @@ void main()
 	// Get the current texture color
 	
 	vec4 color_image_texture = texture(image_texture, uv_image);
-	/*
-	if (material.texture_settings.is_terrain){
-		float height = fragment.position[2];
-		if (height < 30.0f){
-		color_image_texture = texture(image_texture_1 , uv_image)
-		}
-		else { if (height  < 40.0f ){
-			color_image_texture = texture (blendTextures (image_texture_0 , image_texture_1 , uv , height , 35.0f ,5.0f), uv_image);
-			else color_image_texture = texture(image_texture_1 , uv_image)}
-	}
-	*/
+	
 	if(material.texture_settings.use_texture == false) {
 		color_image_texture=vec4(1.0,1.0,1.0,1.0);
 	}
 
-	vec4 color_image_texture_2 = texture(snow,uv_image);
+	/*vec4 color_image_texture_2 = texture(snow,uv_image);
 	float height = fragment.position[2];
 		if (height < -45.0f) color_image_texture = texture(image_texture, uv_image);
 		else {
 			if (height < -10.0f) color_image_texture = blendTextures (image_texture , snow , fragment.uv , height , -30.0f ,15.0f);
 			else color_image_texture = texture(snow , uv_image);
 		}
-
-
+		*/
+	/*
+	if (material.texture_settings.use_supplementary_texture == false){
+		color_image_texture = texture(image_texture, uv_image);
+	}
+	*/
 	
 	// Compute Shading
 	// *************************************** //
