@@ -58,6 +58,11 @@ void scene_structure::initialize()
 	cube1.model.rotation = rotation_transform::from_axis_angle({ -1,1,0 }, Pi / 7.0f);
 	cube1.model.translation = { 1.0f,1.0f,-0.1f };
 	cube1.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/wood.jpg");
+
+	tower0.initialize_data_on_gpu(mesh_primitive_cylinder(1.0f , {0.0f,0.0f,0.0f} , { 0.0f,0.0f,5.0f }, 10 , 7 , true));
+	tower0.model.translation = { -10.0f , 0.0f , 0.0f };
+	tower0.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/brick_wall.jpg",GL_REPEAT, GL_REPEAT);
+	tower0.model.scaling = 5.0f;
 	
 
 	cube2 = cube1;
@@ -92,6 +97,7 @@ void scene_structure::display_frame()
 	draw(terrain, environment);
 	draw(tree, environment);
 	draw(cube1, environment);
+	draw(tower0, environment);
 
 	// Animate the second cube in the water
 	cube2.model.translation = { -1.0f, 6.0f+0.1*sin(0.5f*timer.t), -0.8f + 0.1f * cos(0.5f * timer.t)};
