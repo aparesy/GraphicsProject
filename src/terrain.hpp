@@ -18,6 +18,7 @@ struct terrain_structure {
 	// Evaluate height at normalized coordinates (u,v) in [0,1]
 	float evaluate_height_normalized(float u, float v) const;
 
+	std::vector<cgp::vec3> generate_castle_position(int N_positions) const;
 	// Create the terrain mesh using current parameters
 	cgp::mesh create_mesh() const;
 };

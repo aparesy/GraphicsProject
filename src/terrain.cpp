@@ -33,6 +33,17 @@ float terrain_structure::evaluate_height_normalized(float u, float v) const {
     return evaluate_height(to_world(u), to_world(v));
 }
 
+std::vector<cgp::vec3> terrain_structure::generate_castle_position(int N_positions) const {
+    std::vector<vec3> v;
+    v.resize(N_positions);
+    for (int i = 0; i < N_positions; i++) {
+        float x = (rand_uniform() - 0.5f) * 1.0f;
+        float y = (rand_uniform() - 0.5f) * 1.0f;
+        v[i] = vec3(x, y, 0.0f);
+    }
+    return v;
+}
+
 mesh terrain_structure::create_mesh() const
 {
     mesh terrain;
