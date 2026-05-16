@@ -66,6 +66,12 @@ void scene_structure::initialize()
 	tower0.model.translation = { -10.0f , 0.0f , 0.0f };
 	tower0.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/brick_wall.jpg",GL_REPEAT, GL_REPEAT);
 	tower0.model.scaling = 4.0f;
+
+	roof0.initialize_data_on_gpu(mesh_primitive_cone( 13.0f , 12.0f ,vec3(0.0f,0.0f,0.0f) , vec3(0.0f, 0.0f, 1.0f) , false , 9 , 9));
+	roof0.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/roof_tower.jpg", GL_REPEAT, GL_REPEAT);
+
+	roof1.initialize_data_on_gpu(mesh_primitive_cone(13.0f, 7.0f, vec3(0.0f, 0.0f, 0.0f), vec3(0.0f, 0.0f, -1.0f), false, 9, 9));
+	roof1.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/wood.jpg", GL_REPEAT, GL_REPEAT);
 	
 	wall.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f,0.0f) , vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 1.0f), vec3(0.0f, 0.0f, 1.0f)));
 	wall.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/brick_wall.jpg", GL_REPEAT, GL_REPEAT);
@@ -101,13 +107,22 @@ void scene_structure::display_frame()
 	draw(terrain, environment);
 	draw(tree, environment);
 	draw(cube1, environment);
+	
 	int nombre_tours = 8;
 	for (int i = 0; i < castle_position.size(); i++) {
 		vec3 a = castle_position[i];
 		tower0.model.translation = vec3(a[0],a[1], terrain_data.evaluate_height(a[0], a[1]));
 		tower0.model.scaling = 6.0f;
 		draw(tower0, environment);
+		roof0.model.scaling = 1.0f;
+		roof1.model.scaling = 1.0f;
+		roof0.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
+		roof1.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
+		draw(roof0, environment);
+		draw(roof1, environment);
 		tower0.model.scaling = 4.0f;
+		roof0.model.scaling = 0.75f;
+		roof1.model.scaling = 0.75f;
 		float x = a[0] + 40.0f * cos(0);
 		float y = a[1] + 40.0f * sin(0);
 		float z = terrain_data.evaluate_height(x, y);
@@ -117,6 +132,10 @@ void scene_structure::display_frame()
 			z = terrain_data.evaluate_height(x, y);
 			tower0.model.translation = vec3(x,y,z );
 			draw(tower0, environment);
+			roof0.model.translation = vec3(x, y, z + 31.0f);
+			roof1.model.translation = vec3(x, y, z + 31.0f);
+			draw(roof0, environment);
+			draw(roof1, environment);
 			wall.model.set_rotation(rotation_axis_angle(vec3 (0.0f,0.0f,1.0f) , j * 2 * Pi / nombre_tours + Pi/2 + Pi/ nombre_tours));
 			b = a[0] + 40.0f * cos((j+1) * 2 * Pi / nombre_tours);
 			c = a[1] + 40.0f * sin((j+1) * 2 * Pi / nombre_tours);

@@ -70,6 +70,8 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable cube1;
 	mesh_drawable cube2;
 	mesh_drawable tower0;
+	mesh_drawable roof0;
+	mesh_drawable roof1;
 	mesh_drawable wall;
 	std::vector<cgp::vec3> castle_position;
 
