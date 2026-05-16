@@ -67,9 +67,10 @@ void scene_structure::initialize()
 	tower0.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/brick_wall.jpg",GL_REPEAT, GL_REPEAT);
 	tower0.model.scaling = 4.0f;
 	
-	wall.initialize_data_on_gpu(mesh_primitive_quadrangle());
+	wall.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f,0.0f) , vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 1.0f), vec3(0.0f, 0.0f, 1.0f)));
 	wall.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/brick_wall.jpg", GL_REPEAT, GL_REPEAT);
-	wall.model.scaling = 15.0f;
+	wall.model.scaling = 30.0f;
+	//wall.model.rotation.from_axis_angle(vec3(1.0f , 1.0f , 1.0f),90.0f);
 	std::cout << "End function scene_structure::initialize()" << std::endl;
 }
 
@@ -107,15 +108,26 @@ void scene_structure::display_frame()
 		tower0.model.scaling = 6.0f;
 		draw(tower0, environment);
 		tower0.model.scaling = 4.0f;
+		float x = a[0] + 40.0f * cos(0);
+		float y = a[1] + 40.0f * sin(0);
+		float z = terrain_data.evaluate_height(x, y);
+		float b;
+		float c;
 		for (int j = 0; j < nombre_tours; j++) {
-			float x = a[0] + 40.0f * cos(j * 2 * Pi / nombre_tours);
-			float y = a[1] + 40.0f * sin(j * 2 * Pi / nombre_tours);
-			float z = terrain_data.evaluate_height(x,y);
-			tower0.model.translation = vec3(x,y,z);
+			z = terrain_data.evaluate_height(x, y);
+			tower0.model.translation = vec3(x,y,z );
 			draw(tower0, environment);
+			wall.model.set_rotation(rotation_axis_angle(vec3 (0.0f,0.0f,1.0f) , j * 2 * Pi / nombre_tours + Pi/2 + Pi/ nombre_tours));
+			b = a[0] + 40.0f * cos((j+1) * 2 * Pi / nombre_tours);
+			c = a[1] + 40.0f * sin((j+1) * 2 * Pi / nombre_tours);
+			z = std::max(z, terrain_data.evaluate_height(b, c));
+			wall.model.translation = vec3(x, y, z - 10.0f);
+			draw(wall, environment);
+			x = b;
+			y = c;
 		}
 	}
-	draw(wall, environment);
+	
 
 	// Animate the second cube in the water
 	cube2.model.translation = { -1.0f, 6.0f+0.1*sin(0.5f*timer.t), -0.8f + 0.1f * cos(0.5f * timer.t)};
