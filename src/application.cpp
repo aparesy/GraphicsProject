@@ -287,7 +287,7 @@ void application_structure::on_keyboard(int key, int scancode, int action, int m
     if (!imgui_capture_keyboard) {
         s.inputs.keyboard.update_from_glfw_key(key, action);
         s.keyboard_event();
-
+        
         if (key == GLFW_KEY_F && action == GLFW_PRESS && s.inputs.keyboard.shift) {
             s.window.is_full_screen = !s.window.is_full_screen;
             if (s.window.is_full_screen)
