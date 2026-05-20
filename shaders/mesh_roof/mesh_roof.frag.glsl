@@ -124,14 +124,14 @@ void main()
 	}
 
 	vec4 color_image_texture_2 = texture(snow,uv_image);
-	color_image_texture = blendTextures (image_texture , snow , fragment.uv , 5.0f , 0.0f , 10.0f);
-	/*float height = fragment.position[2];
+	//color_image_texture = blendTextures (image_texture , snow , fragment.uv , 5.0f , 0.0f , 10.0f);
+	float height = fragment.position[2];
 		if (height < -45.0f) color_image_texture = texture(image_texture, uv_image);
 		else {
 			if (height < -10.0f) color_image_texture = blendTextures (image_texture , snow , fragment.uv , height , -30.0f ,15.0f);
 			else color_image_texture = texture(snow , uv_image);
 		}
-		*/
+		
 		
 	
 	// Compute Shading
