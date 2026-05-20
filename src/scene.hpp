@@ -73,7 +73,10 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable roof0;
 	mesh_drawable roof1;
 	mesh_drawable wall;
+	mesh_drawable roof2;
 	std::vector<cgp::vec3> castle_position;
+	std::vector<cgp::vec3> tree_position;
+	std::vector<float> random_rotation;
 
 
 	// ****************************** //
