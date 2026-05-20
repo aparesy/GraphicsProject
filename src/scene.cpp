@@ -79,6 +79,18 @@ void scene_structure::initialize()
 	wall.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/brick_wall.jpg", GL_REPEAT, GL_REPEAT);
 	wall.model.scaling = 30.0f;
 	//wall.model.rotation.from_axis_angle(vec3(1.0f , 1.0f , 1.0f),90.0f);
+
+	image_structure sky_front = image_load_png("assets/front.png");
+	image_structure sky_back = image_load_png("assets/back.png").mirror_horizontal().mirror_vertical();
+	image_structure sky_left = image_load_png("assets/left.png").rotate_90_degrees_clockwise();
+	image_structure sky_right = image_load_png("assets/right.png").rotate_90_degrees_counterclockwise();
+	image_structure sky_top = image_load_png("assets/top.png");
+	image_structure sky_bottom = image_load_png("assets/bottom.png").mirror_horizontal().mirror_vertical();
+	skybox.vao = 0;
+	skybox.vbo_position.clear();
+	skybox.initialize_data_on_gpu();
+	skybox.texture.initialize_cubemap_on_gpu(sky_left, sky_right, sky_front, sky_back, sky_bottom, sky_top);
+
 	std::cout << "End function scene_structure::initialize()" << std::endl;
 }
 
@@ -106,6 +118,12 @@ void scene_structure::display_frame()
 
 
 	// Draw all the shapes
+	// ATTENTION : toujours draw la skybox en premier
+	glDepthMask(GL_FALSE); // disable depth-buffer writing
+	draw(skybox, environment);
+	glDepthMask(GL_TRUE);  // re-activate depth-buffer write
+	// FIN SKYBOX
+
 	draw(terrain, environment);
 	draw(tree, environment);
 	draw(cube1, environment);
