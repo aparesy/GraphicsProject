@@ -90,6 +90,19 @@ void scene_structure::initialize()
 	wall.model.scaling = 30.0f;
 	wall.material.phong = { 0.4f, 0.6f, 0, 1 };
 	//wall.model.rotation.from_axis_angle(vec3(1.0f , 1.0f , 1.0f),90.0f);
+
+
+	image_structure sky_front = image_load_png("assets/sky_day/front.png");
+	image_structure sky_back = image_load_png("assets/sky_day/back.png").mirror_horizontal().mirror_vertical();
+	image_structure sky_right = image_load_png("assets/sky_day/right.png").rotate_90_degrees_clockwise();
+	image_structure sky_left = image_load_png("assets/sky_day/left.png").rotate_90_degrees_counterclockwise();
+	image_structure sky_top = image_load_png("assets/sky_day/top.png");
+	image_structure sky_bottom = image_load_png("assets/sky_day/bottom.png").mirror_horizontal().mirror_vertical();
+	skybox.vao = 0;
+	skybox.vbo_position.clear();
+	skybox.initialize_data_on_gpu();
+	skybox.texture.initialize_cubemap_on_gpu(sky_right, sky_left, sky_front, sky_back, sky_bottom, sky_top);
+
 	std::cout << "End function scene_structure::initialize()" << std::endl;
 }
 
@@ -114,7 +127,9 @@ void scene_structure::display_frame()
 	// Update time
 	timer.update();
 
-
+	glDepthMask(GL_FALSE); // disable depth-buffer writing
+	draw(skybox, environment);
+	glDepthMask(GL_TRUE);
 
 	// Draw all the shapes
 	draw(terrain, environment);
