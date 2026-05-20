@@ -2,6 +2,10 @@
 
 On convient que les coordonnées monde sont dans [-1000,1000] selon x et y
 
+Polyhaven
+
+Pour changer la caméra : scene.hpp -> l 52  
+
 # Todo
 
 Trouver un nom pour le projet
