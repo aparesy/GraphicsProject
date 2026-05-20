@@ -89,19 +89,20 @@ void scene_structure::initialize()
 	wall.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/brick_wall.jpg", GL_REPEAT, GL_REPEAT);
 	wall.model.scaling = 30.0f;
 	wall.material.phong = { 0.4f, 0.6f, 0, 1 };
-	//wall.model.rotation.from_axis_angle(vec3(1.0f , 1.0f , 1.0f),90.0f);
+	
+	trunk.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/tree/trunk.obj"));
+	trunk.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/tree/trunk.png");
+
+	branches.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/tree/branches.obj"));
+	branches.material.color = { 0.45f, 0.41f, 0.34f }; // no textures on branches
+
+	foliage.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/tree/foliage.obj"));
+	foliage.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/tree/pine.png");
+
+	foliage.shader.load(project::path + "shaders/mesh_transparent/mesh_transparent.vert.glsl", project::path + "shaders/mesh_transparent/mesh_transparent.frag.glsl"); // set the shader handling transparency for the foliage
+	foliage.material.phong = { 0.4f, 0.6f, 0, 1 };  // remove specular effect for the billboard
 
 
-	image_structure sky_front = image_load_png("assets/sky_day/front.png");
-	image_structure sky_back = image_load_png("assets/sky_day/back.png").mirror_horizontal().mirror_vertical();
-	image_structure sky_right = image_load_png("assets/sky_day/right.png").rotate_90_degrees_clockwise();
-	image_structure sky_left = image_load_png("assets/sky_day/left.png").rotate_90_degrees_counterclockwise();
-	image_structure sky_top = image_load_png("assets/sky_day/top.png");
-	image_structure sky_bottom = image_load_png("assets/sky_day/bottom.png").mirror_horizontal().mirror_vertical();
-	skybox.vao = 0;
-	skybox.vbo_position.clear();
-	skybox.initialize_data_on_gpu();
-	skybox.texture.initialize_cubemap_on_gpu(sky_right, sky_left, sky_front, sky_back, sky_bottom, sky_top);
 
 	std::cout << "End function scene_structure::initialize()" << std::endl;
 }
@@ -127,10 +128,10 @@ void scene_structure::display_frame()
 	// Update time
 	timer.update();
 
-	glDepthMask(GL_FALSE); // disable depth-buffer writing
+	/*glDepthMask(GL_FALSE); // disable depth-buffer writing
 	draw(skybox, environment);
 	glDepthMask(GL_TRUE);
-
+	*/
 	// Draw all the shapes
 	draw(terrain, environment);
 	draw(tree, environment);
@@ -186,10 +187,21 @@ void scene_structure::display_frame()
 	for (int i = 0; i < tree_position.size(); i++) {
 		vec3 a = tree_position[i];
 		if (a[2] < 0.5f) {
-			cube1.model.set_rotation(rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), random_rotation[i % nombre_rotations]));
-			cube1.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
-			cube1.model.scaling = 30.0f;
-			draw(cube1, environment);
+			float r = random_rotation[i % nombre_rotations];
+			cgp::rotation_transform redress = rotation_axis_angle(vec3(1.0, 0.0f, 0.0f), Pi / 2);
+			cgp::rotation_transform turn = rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), r) * redress;
+			trunk.model.rotation = turn;
+			trunk.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			trunk.model.scaling = 10.0f;
+			draw(trunk, environment);
+			branches.model.rotation = turn;
+			branches.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			branches.model.scaling = 10.0f;
+			draw(branches, environment);
+			foliage.model.rotation = turn;
+			foliage.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			foliage.model.scaling = 10.0f;
+			draw(foliage, environment);
 		} 
 	}
 	

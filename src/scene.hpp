@@ -50,7 +50,7 @@ struct scene_structure : cgp::scene_inputs_generic {
 
 	// Controller of the camera (extrinsic parameters: position/orientation) -- to be adapted to the desired model and behavior
 	camera_controller_orbit_euler camera_control; 
-	// Working controls : camera_controller_orbit_euler, camera_controller_2d_displacement 
+
 	// The model of camera projection (intrinsic parameters)
 	camera_projection_perspective camera_projection;
 
@@ -73,8 +73,11 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable roof0;
 	mesh_drawable roof1;
 	mesh_drawable wall;
-	skybox_drawable skybox;
 	mesh_drawable roof2;
+	mesh_drawable trunk;
+	mesh_drawable branches;
+	mesh_drawable foliage;
+	skybox_drawable skybox;
 	std::vector<cgp::vec3> castle_position;
 	std::vector<cgp::vec3> tree_position;
 	std::vector<float> random_rotation;
