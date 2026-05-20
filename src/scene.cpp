@@ -80,16 +80,17 @@ void scene_structure::initialize()
 	wall.model.scaling = 30.0f;
 	//wall.model.rotation.from_axis_angle(vec3(1.0f , 1.0f , 1.0f),90.0f);
 
-	image_structure sky_front = image_load_png("assets/front.png");
-	image_structure sky_back = image_load_png("assets/back.png").mirror_horizontal().mirror_vertical();
-	image_structure sky_left = image_load_png("assets/left.png").rotate_90_degrees_clockwise();
-	image_structure sky_right = image_load_png("assets/right.png").rotate_90_degrees_counterclockwise();
-	image_structure sky_top = image_load_png("assets/top.png");
-	image_structure sky_bottom = image_load_png("assets/bottom.png").mirror_horizontal().mirror_vertical();
+
+	image_structure sky_front = image_load_png("assets/sky_day/front.png");
+	image_structure sky_back = image_load_png("assets/sky_day/back.png").mirror_horizontal().mirror_vertical();
+	image_structure sky_right = image_load_png("assets/sky_day/right.png").rotate_90_degrees_clockwise();
+	image_structure sky_left = image_load_png("assets/sky_day/left.png").rotate_90_degrees_counterclockwise();
+	image_structure sky_top = image_load_png("assets/sky_day/top.png");
+	image_structure sky_bottom = image_load_png("assets/sky_day/bottom.png").mirror_horizontal().mirror_vertical();
 	skybox.vao = 0;
 	skybox.vbo_position.clear();
 	skybox.initialize_data_on_gpu();
-	skybox.texture.initialize_cubemap_on_gpu(sky_left, sky_right, sky_front, sky_back, sky_bottom, sky_top);
+	skybox.texture.initialize_cubemap_on_gpu(sky_right, sky_left, sky_front, sky_back, sky_bottom, sky_top);
 
 	std::cout << "End function scene_structure::initialize()" << std::endl;
 }
@@ -124,48 +125,48 @@ void scene_structure::display_frame()
 	glDepthMask(GL_TRUE);  // re-activate depth-buffer write
 	// FIN SKYBOX
 
-	draw(terrain, environment);
-	draw(tree, environment);
-	draw(cube1, environment);
+	// draw(terrain, environment);
+	// draw(tree, environment);
+	// draw(cube1, environment);
 	
-	int nombre_tours = 8;
-	for (int i = 0; i < castle_position.size(); i++) {
-		vec3 a = castle_position[i];
-		tower0.model.translation = vec3(a[0],a[1], terrain_data.evaluate_height(a[0], a[1]));
-		tower0.model.scaling = 6.0f;
-		draw(tower0, environment);
-		roof0.model.scaling = 1.0f;
-		roof1.model.scaling = 1.0f;
-		roof0.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
-		roof1.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
-		draw(roof0, environment);
-		draw(roof1, environment);
-		tower0.model.scaling = 4.0f;
-		roof0.model.scaling = 0.75f;
-		roof1.model.scaling = 0.75f;
-		float x = a[0] + 40.0f * cos(0);
-		float y = a[1] + 40.0f * sin(0);
-		float z = terrain_data.evaluate_height(x, y);
-		float b;
-		float c;
-		for (int j = 0; j < nombre_tours; j++) {
-			z = terrain_data.evaluate_height(x, y);
-			tower0.model.translation = vec3(x,y,z );
-			draw(tower0, environment);
-			roof0.model.translation = vec3(x, y, z + 31.0f);
-			roof1.model.translation = vec3(x, y, z + 31.0f);
-			draw(roof0, environment);
-			draw(roof1, environment);
-			wall.model.set_rotation(rotation_axis_angle(vec3 (0.0f,0.0f,1.0f) , j * 2 * Pi / nombre_tours + Pi/2 + Pi/ nombre_tours));
-			b = a[0] + 40.0f * cos((j+1) * 2 * Pi / nombre_tours);
-			c = a[1] + 40.0f * sin((j+1) * 2 * Pi / nombre_tours);
-			z = std::max(z, terrain_data.evaluate_height(b, c));
-			wall.model.translation = vec3(x, y, z - 10.0f);
-			draw(wall, environment);
-			x = b;
-			y = c;
-		}
-	}
+	// int nombre_tours = 8;
+	// for (int i = 0; i < castle_position.size(); i++) {
+	// 	vec3 a = castle_position[i];
+	// 	tower0.model.translation = vec3(a[0],a[1], terrain_data.evaluate_height(a[0], a[1]));
+	// 	tower0.model.scaling = 6.0f;
+	// 	draw(tower0, environment);
+	// 	roof0.model.scaling = 1.0f;
+	// 	roof1.model.scaling = 1.0f;
+	// 	roof0.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
+	// 	roof1.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
+	// 	draw(roof0, environment);
+	// 	draw(roof1, environment);
+	// 	tower0.model.scaling = 4.0f;
+	// 	roof0.model.scaling = 0.75f;
+	// 	roof1.model.scaling = 0.75f;
+	// 	float x = a[0] + 40.0f * cos(0);
+	// 	float y = a[1] + 40.0f * sin(0);
+	// 	float z = terrain_data.evaluate_height(x, y);
+	// 	float b;
+	// 	float c;
+	// 	for (int j = 0; j < nombre_tours; j++) {
+	// 		z = terrain_data.evaluate_height(x, y);
+	// 		tower0.model.translation = vec3(x,y,z );
+	// 		draw(tower0, environment);
+	// 		roof0.model.translation = vec3(x, y, z + 31.0f);
+	// 		roof1.model.translation = vec3(x, y, z + 31.0f);
+	// 		draw(roof0, environment);
+	// 		draw(roof1, environment);
+	// 		wall.model.set_rotation(rotation_axis_angle(vec3 (0.0f,0.0f,1.0f) , j * 2 * Pi / nombre_tours + Pi/2 + Pi/ nombre_tours));
+	// 		b = a[0] + 40.0f * cos((j+1) * 2 * Pi / nombre_tours);
+	// 		c = a[1] + 40.0f * sin((j+1) * 2 * Pi / nombre_tours);
+	// 		z = std::max(z, terrain_data.evaluate_height(b, c));
+	// 		wall.model.translation = vec3(x, y, z - 10.0f);
+	// 		draw(wall, environment);
+	// 		x = b;
+	// 		y = c;
+	// 	}
+	// }
 	
 
 	// Animate the second cube in the water
