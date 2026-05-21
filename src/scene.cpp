@@ -40,7 +40,7 @@ void scene_structure::initialize()
 	// Initialize the shapes of the scene
 	// ***************************************** //
 	castle_position = terrain_data.generate_castle_position(1);
-	tree_position = terrain_data.generate_tree_position(50 , castle_position);
+	tree_position = terrain_data.generate_tree_position(300 , castle_position);
 	random_rotation = terrain_data.generate_random_rotation(nombre_rotations);
 
 	gui.display_frame = true;
@@ -74,7 +74,7 @@ void scene_structure::initialize()
 	roof0.shader.load(project::path + "shaders/mesh_transparent/mesh_transparent.vert.glsl", project::path + "shaders/mesh_transparent/mesh_transparent.frag.glsl");
 	roof0.initialize_data_on_gpu(mesh_primitive_cone( 13.0f , 12.0f ,vec3(0.0f,0.0f,0.0f) , vec3(0.0f, 0.0f, 1.0f) , false));
 	roof0.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow_holes.png", GL_REPEAT, GL_REPEAT);
-	roof0.material.phong = { 0.4f, 0.6f, 1, 1 };
+	roof0.material.phong = { 0.4f, 0.6f, 0.3, 1 };
 
 	roof2.shader.load(project::path + "shaders/mesh_roof/mesh_roof.vert.glsl", project::path + "shaders/mesh_roof/mesh_roof.frag.glsl");
 	roof2.initialize_data_on_gpu(mesh_primitive_cone(13.0f, 12.0f, vec3(0.0f, 0.0f, 0.0f), vec3(0.0f, 0.0f, 1.0f), false));
@@ -192,15 +192,15 @@ void scene_structure::display_frame()
 			cgp::rotation_transform turn = rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), r) * redress;
 			trunk.model.rotation = turn;
 			trunk.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
-			trunk.model.scaling = 10.0f;
+			trunk.model.scaling = 5.0f;
 			draw(trunk, environment);
 			branches.model.rotation = turn;
 			branches.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
-			branches.model.scaling = 10.0f;
+			branches.model.scaling = 5.0f;
 			draw(branches, environment);
 			foliage.model.rotation = turn;
 			foliage.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
-			foliage.model.scaling = 10.0f;
+			foliage.model.scaling = 5.0f;
 			draw(foliage, environment);
 		} 
 	}
