@@ -5,7 +5,7 @@ using namespace cgp;
 
 
 
-
+int nombre_rotations = 20;
 // Main initialization function called once at program startup
 // Sets up the camera, 3D scene elements, and the image animation system
 void scene_structure::initialize()
@@ -40,6 +40,8 @@ void scene_structure::initialize()
 	// Initialize the shapes of the scene
 	// ***************************************** //
 	castle_position = terrain_data.generate_castle_position(1);
+	tree_position = terrain_data.generate_tree_position(300 , castle_position);
+	random_rotation = terrain_data.generate_random_rotation(nombre_rotations);
 
 	gui.display_frame = true;
 
@@ -49,6 +51,7 @@ void scene_structure::initialize()
 	terrain.shader.load(project::path + "shaders/mesh_terrain/mesh_terrain.vert.glsl", project::path + "shaders/mesh_terrain/mesh_terrain.frag.glsl");
 	terrain.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/rock_terrain.jpg", GL_REPEAT, GL_REPEAT);
 	terrain.supplementary_texture["snow"].load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow.jpg", GL_REPEAT, GL_REPEAT);
+	terrain.material.phong  = { 0.4f, 0.6f, 0, 1 };
 
 	tree.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/palm_tree/palm_tree.obj"));
 	tree.model.rotation = rotation_transform::from_axis_angle({ 1,0,0 }, Pi / 2.0f);
@@ -66,18 +69,40 @@ void scene_structure::initialize()
 	tower0.model.translation = { -10.0f , 0.0f , 0.0f };
 	tower0.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/brick_wall.jpg",GL_REPEAT, GL_REPEAT);
 	tower0.model.scaling = 4.0f;
+	tower0.material.phong = { 0.4f, 0.6f, 0, 1 };
 
-	roof0.shader.load(project::path + "shaders/mesh_roof/mesh_roof.vert.glsl", project::path + "shaders/mesh_roof/mesh_roof.frag.glsl");
-	roof0.initialize_data_on_gpu(mesh_primitive_cone( 13.0f , 12.0f ,vec3(0.0f,0.0f,0.0f) , vec3(0.0f, 0.0f, 1.0f) , false , 9 , 9));
-	roof0.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/roof_tower.jpg", GL_REPEAT, GL_REPEAT);
-	roof0.supplementary_texture["snow"].load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow.jpg", GL_REPEAT, GL_REPEAT);
+	roof0.shader.load(project::path + "shaders/mesh_transparent/mesh_transparent.vert.glsl", project::path + "shaders/mesh_transparent/mesh_transparent.frag.glsl");
+	roof0.initialize_data_on_gpu(mesh_primitive_cone( 13.0f , 12.0f ,vec3(0.0f,0.0f,0.0f) , vec3(0.0f, 0.0f, 1.0f) , false));
+	roof0.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow_holes.png", GL_REPEAT, GL_REPEAT);
+	roof0.material.phong = { 0.4f, 0.6f, 0.3, 1 };
+
+	roof2.shader.load(project::path + "shaders/mesh_roof/mesh_roof.vert.glsl", project::path + "shaders/mesh_roof/mesh_roof.frag.glsl");
+	roof2.initialize_data_on_gpu(mesh_primitive_cone(13.0f, 12.0f, vec3(0.0f, 0.0f, 0.0f), vec3(0.0f, 0.0f, 1.0f), false));
+	roof2.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/roof_tower.jpg", GL_REPEAT, GL_REPEAT);
+	roof2.material.phong = { 0.4f, 0.6f, 0, 1 };
 
 	roof1.initialize_data_on_gpu(mesh_primitive_cone(13.0f, 7.0f, vec3(0.0f, 0.0f, 0.0f), vec3(0.0f, 0.0f, -1.0f), false, 9, 9));
 	roof1.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/wood.jpg", GL_REPEAT, GL_REPEAT);
+	roof1.material.phong = { 0.4f, 0.6f, 0, 1 };
 	
 	wall.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f,0.0f) , vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 1.0f), vec3(0.0f, 0.0f, 1.0f)));
 	wall.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/brick_wall.jpg", GL_REPEAT, GL_REPEAT);
 	wall.model.scaling = 30.0f;
+
+	wall.material.phong = { 0.4f, 0.6f, 0, 1 };
+	
+	trunk.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/tree/trunk.obj"));
+	trunk.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/tree/trunk.png");
+
+	branches.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/tree/branches.obj"));
+	branches.material.color = { 0.45f, 0.41f, 0.34f }; // no textures on branches
+
+	foliage.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/tree/foliage.obj"));
+	foliage.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/tree/pine.png");
+
+	foliage.shader.load(project::path + "shaders/mesh_transparent/mesh_transparent.vert.glsl", project::path + "shaders/mesh_transparent/mesh_transparent.frag.glsl"); // set the shader handling transparency for the foliage
+	foliage.material.phong = { 0.4f, 0.6f, 0, 1 };  // remove specular effect for the billboard
+
 	//wall.model.rotation.from_axis_angle(vec3(1.0f , 1.0f , 1.0f),90.0f);
 
 	// replace day with night if you want
@@ -116,57 +141,82 @@ void scene_structure::display_frame()
 	// Update time
 	timer.update();
 
-
-
-	// Draw all the shapes
-	// ATTENTION : toujours draw la skybox en premier
-	glDepthMask(GL_FALSE); // disable depth-buffer writing
+	/*glDepthMask(GL_FALSE); // disable depth-buffer writing
 	draw(skybox, environment);
-	glDepthMask(GL_TRUE);  // re-activate depth-buffer write
-	// FIN SKYBOX
-
-	// draw(terrain, environment);
-	// draw(tree, environment);
-	// draw(cube1, environment);
+	glDepthMask(GL_TRUE);
+	*/
+	// Draw all the shapes
+	draw(terrain, environment);
+	draw(tree, environment);
+	draw(cube1, environment);
 	
-	// int nombre_tours = 8;
-	// for (int i = 0; i < castle_position.size(); i++) {
-	// 	vec3 a = castle_position[i];
-	// 	tower0.model.translation = vec3(a[0],a[1], terrain_data.evaluate_height(a[0], a[1]));
-	// 	tower0.model.scaling = 6.0f;
-	// 	draw(tower0, environment);
-	// 	roof0.model.scaling = 1.0f;
-	// 	roof1.model.scaling = 1.0f;
-	// 	roof0.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
-	// 	roof1.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
-	// 	draw(roof0, environment);
-	// 	draw(roof1, environment);
-	// 	tower0.model.scaling = 4.0f;
-	// 	roof0.model.scaling = 0.75f;
-	// 	roof1.model.scaling = 0.75f;
-	// 	float x = a[0] + 40.0f * cos(0);
-	// 	float y = a[1] + 40.0f * sin(0);
-	// 	float z = terrain_data.evaluate_height(x, y);
-	// 	float b;
-	// 	float c;
-	// 	for (int j = 0; j < nombre_tours; j++) {
-	// 		z = terrain_data.evaluate_height(x, y);
-	// 		tower0.model.translation = vec3(x,y,z );
-	// 		draw(tower0, environment);
-	// 		roof0.model.translation = vec3(x, y, z + 31.0f);
-	// 		roof1.model.translation = vec3(x, y, z + 31.0f);
-	// 		draw(roof0, environment);
-	// 		draw(roof1, environment);
-	// 		wall.model.set_rotation(rotation_axis_angle(vec3 (0.0f,0.0f,1.0f) , j * 2 * Pi / nombre_tours + Pi/2 + Pi/ nombre_tours));
-	// 		b = a[0] + 40.0f * cos((j+1) * 2 * Pi / nombre_tours);
-	// 		c = a[1] + 40.0f * sin((j+1) * 2 * Pi / nombre_tours);
-	// 		z = std::max(z, terrain_data.evaluate_height(b, c));
-	// 		wall.model.translation = vec3(x, y, z - 10.0f);
-	// 		draw(wall, environment);
-	// 		x = b;
-	// 		y = c;
-	// 	}
-	// }
+	int nombre_tours = 8;
+	for (int i = 0; i < castle_position.size(); i++) {
+		vec3 a = castle_position[i];
+		tower0.model.translation = vec3(a[0],a[1], terrain_data.evaluate_height(a[0], a[1]));
+		tower0.model.scaling = 6.0f;
+		draw(tower0, environment);
+		roof0.model.set_rotation(rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), random_rotation[i % nombre_rotations]));
+		roof0.model.scaling = 1.05f;
+		roof2.model.scaling = 1.0f;
+		roof1.model.scaling = 1.0f;
+		roof0.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
+		roof2.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
+		roof1.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
+		draw(roof0, environment);
+		draw(roof2, environment);
+		draw(roof1, environment);
+		tower0.model.scaling = 4.0f;
+		roof0.model.scaling = 0.78f;
+		roof2.model.scaling = 0.75f;
+		roof1.model.scaling = 0.75f;
+		float x = a[0] + 40.0f * cos(0);
+		float y = a[1] + 40.0f * sin(0);
+		float z = terrain_data.evaluate_height(x, y);
+		float b;
+		float c;
+		for (int j = 0; j < nombre_tours; j++) {
+			z = terrain_data.evaluate_height(x, y);
+			tower0.model.translation = vec3(x,y,z );
+			draw(tower0, environment);
+			roof0.model.set_rotation(rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), random_rotation[(i +j) % nombre_rotations]));
+			roof0.model.translation = vec3(x, y, z + 31.0f);
+			roof2.model.translation = vec3(x, y, z + 31.0f);
+			roof1.model.translation = vec3(x, y, z + 31.0f);
+			draw(roof0, environment);
+			draw(roof2, environment);
+			draw(roof1, environment);
+			wall.model.set_rotation(rotation_axis_angle(vec3 (0.0f,0.0f,1.0f) , j * 2 * Pi / nombre_tours + Pi/2 + Pi/ nombre_tours));
+			b = a[0] + 40.0f * cos((j+1) * 2 * Pi / nombre_tours);
+			c = a[1] + 40.0f * sin((j+1) * 2 * Pi / nombre_tours);
+			z = std::max(z, terrain_data.evaluate_height(b, c));
+			wall.model.translation = vec3(x, y, z - 10.0f);
+			draw(wall, environment);
+			x = b;
+			y = c;
+		}
+	}
+	
+	for (int i = 0; i < tree_position.size(); i++) {
+		vec3 a = tree_position[i];
+		if (a[2] < 0.5f) {
+			float r = random_rotation[i % nombre_rotations];
+			cgp::rotation_transform redress = rotation_axis_angle(vec3(1.0, 0.0f, 0.0f), Pi / 2);
+			cgp::rotation_transform turn = rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), r) * redress;
+			trunk.model.rotation = turn;
+			trunk.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			trunk.model.scaling = 5.0f;
+			draw(trunk, environment);
+			branches.model.rotation = turn;
+			branches.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			branches.model.scaling = 5.0f;
+			draw(branches, environment);
+			foliage.model.rotation = turn;
+			foliage.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			foliage.model.scaling = 5.0f;
+			draw(foliage, environment);
+		} 
+	}
 	
 
 	// Animate the second cube in the water

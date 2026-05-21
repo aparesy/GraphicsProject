@@ -115,11 +115,7 @@ void main()
 		uv_image.y = 1.0-uv_image.y;
 	}
 
-	// Fully discard the pixel if the alpha value is less than a given threshold.
-	if(color_image_texture.a < 0.5){
-		discard;
-	}
-
+	
 	// Get the current texture color
 	
 	vec4 color_image_texture = texture(image_texture, uv_image);
@@ -128,6 +124,11 @@ void main()
 		color_image_texture=vec4(1.0,1.0,1.0,1.0);
 	}
 
+	// Fully discard the pixel if the alpha value is less than a given threshold.
+	if(color_image_texture.a < 0.5){
+		discard;
+	}
+	
 	
 	// Compute Shading
 	// *************************************** //

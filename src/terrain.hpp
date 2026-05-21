@@ -19,6 +19,8 @@ struct terrain_structure {
 	float evaluate_height_normalized(float u, float v) const;
 
 	std::vector<cgp::vec3> generate_castle_position(int N_positions) const;
+	std::vector<cgp::vec3> generate_tree_position(int N_positions , std::vector<cgp::vec3>) const;
+	std::vector<float> generate_random_rotation(int N_positions) const;
 	// Create the terrain mesh using current parameters
 	cgp::mesh create_mesh() const;
 };

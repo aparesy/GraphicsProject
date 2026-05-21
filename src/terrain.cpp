@@ -44,6 +44,35 @@ std::vector<cgp::vec3> terrain_structure::generate_castle_position(int N_positio
     return v;
 }
 
+std::vector<cgp::vec3> terrain_structure::generate_tree_position(int N_positions , std::vector<cgp::vec3> castle) const {
+    std::vector<vec3> v;
+    int n = castle.size();
+    v.resize(N_positions);
+    for (int i = 0; i < N_positions; i++) {
+        float x =  (rand_uniform() - 0.5f) * 3000.0f;
+        float y =  (rand_uniform() - 0.5f) * 3000.0f;
+        bool a = true;
+        int j = 0;
+        vec3 b = vec3(x, y, 0.0f);
+        while (a && (j<n)) {
+            if (norm(castle[j] - b) < 60.0f) a = false;
+            j++;
+        }
+        if (a) v[i] = vec3(x, y, 0.0f);
+        else v[i] = vec3(0.0f, 0.0f, 1.0f);
+    }
+    return v;
+}
+
+std::vector<float> terrain_structure::generate_random_rotation(int N) const {
+    std::vector<float> v;
+    v.resize(N);
+    for (int i = 0; i < N; i++) {
+        v[i] = rand_uniform() * 2 * Pi;
+    }
+    return v;
+}
+
 mesh terrain_structure::create_mesh() const
 {
     mesh terrain;
