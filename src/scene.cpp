@@ -80,7 +80,7 @@ void scene_structure::initialize()
 	wall.model.scaling = 30.0f;
 	//wall.model.rotation.from_axis_angle(vec3(1.0f , 1.0f , 1.0f),90.0f);
 
-
+	// replace day with night if you want
 	image_structure sky_front = image_load_png("assets/sky_day/front.png");
 	image_structure sky_back = image_load_png("assets/sky_day/back.png").mirror_horizontal().mirror_vertical();
 	image_structure sky_right = image_load_png("assets/sky_day/right.png").rotate_90_degrees_clockwise();
