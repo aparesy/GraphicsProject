@@ -121,39 +121,11 @@ void scene_structure::initialize()
 }
 
 
+void scene_structure::castle_display(int nombre_tours) {
 
-
-// This function is called permanently at every new frame
-// Note that you should avoid having costly computation and large allocation defined there. This function is mostly used to call the draw() functions on pre-existing data.
-void scene_structure::display_frame()
-{
-	// Set the light to the current position of the camera
-    camera_projection.aspect_ratio = window.aspect_ratio();
-	environment.camera_projection = camera_projection.matrix();
-	environment.camera_view = camera_control.camera_model.matrix_view();
-	environment.light = camera_control.camera_model.position();
-	
-
-	// Draw the 3D reference frame axes if enabled
-	if (gui.display_frame)
-		draw(global_frame, environment);
-
-	// Update time
-	timer.update();
-
-	/*glDepthMask(GL_FALSE); // disable depth-buffer writing
-	draw(skybox, environment);
-	glDepthMask(GL_TRUE);
-	*/
-	// Draw all the shapes
-	draw(terrain, environment);
-	draw(tree, environment);
-	draw(cube1, environment);
-	
-	int nombre_tours = 8;
 	for (int i = 0; i < castle_position.size(); i++) {
 		vec3 a = castle_position[i];
-		tower0.model.translation = vec3(a[0],a[1], terrain_data.evaluate_height(a[0], a[1]));
+		tower0.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
 		tower0.model.scaling = 6.0f;
 		draw(tower0, environment);
 		roof0.model.set_rotation(rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), random_rotation[i % nombre_rotations]));
@@ -177,18 +149,18 @@ void scene_structure::display_frame()
 		float c;
 		for (int j = 0; j < nombre_tours; j++) {
 			z = terrain_data.evaluate_height(x, y);
-			tower0.model.translation = vec3(x,y,z );
+			tower0.model.translation = vec3(x, y, z);
 			draw(tower0, environment);
-			roof0.model.set_rotation(rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), random_rotation[(i +j) % nombre_rotations]));
+			roof0.model.set_rotation(rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), random_rotation[(i + j) % nombre_rotations]));
 			roof0.model.translation = vec3(x, y, z + 31.0f);
 			roof2.model.translation = vec3(x, y, z + 31.0f);
 			roof1.model.translation = vec3(x, y, z + 31.0f);
 			draw(roof0, environment);
 			draw(roof2, environment);
 			draw(roof1, environment);
-			wall.model.set_rotation(rotation_axis_angle(vec3 (0.0f,0.0f,1.0f) , j * 2 * Pi / nombre_tours + Pi/2 + Pi/ nombre_tours));
-			b = a[0] + 40.0f * cos((j+1) * 2 * Pi / nombre_tours);
-			c = a[1] + 40.0f * sin((j+1) * 2 * Pi / nombre_tours);
+			wall.model.set_rotation(rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), j * 2 * Pi / nombre_tours + Pi / 2 + Pi / nombre_tours));
+			b = a[0] + 40.0f * cos((j + 1) * 2 * Pi / nombre_tours);
+			c = a[1] + 40.0f * sin((j + 1) * 2 * Pi / nombre_tours);
 			z = std::max(z, terrain_data.evaluate_height(b, c));
 			wall.model.translation = vec3(x, y, z - 10.0f);
 			draw(wall, environment);
@@ -196,7 +168,62 @@ void scene_structure::display_frame()
 			y = c;
 		}
 	}
+}
+
+void scene_structure::tree_display() {
+	for (int i = 0; i < tree_position.size(); i++) {
+		vec3 a = tree_position[i];
+		if (a[2] < 0.5f) {
+			float r = random_rotation[i % nombre_rotations];
+			cgp::rotation_transform redress = rotation_axis_angle(vec3(1.0, 0.0f, 0.0f), Pi / 2);
+			cgp::rotation_transform turn = rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), r) * redress;
+			trunk.model.rotation = turn;
+			trunk.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			trunk.model.scaling = 5.0f;
+			draw(trunk, environment);
+			branches.model.rotation = turn;
+			branches.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			branches.model.scaling = 5.0f;
+			draw(branches, environment);
+			foliage.model.rotation = turn;
+			foliage.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			foliage.model.scaling = 5.0f;
+			draw(foliage, environment);
+		}
+	}
+}
+
+// This function is called permanently at every new frame
+// Note that you should avoid having costly computation and large allocation defined there. This function is mostly used to call the draw() functions on pre-existing data.
+void scene_structure::display_frame()
+{
+	// Set the light to the current position of the camera
+    camera_projection.aspect_ratio = window.aspect_ratio();
+	environment.camera_projection = camera_projection.matrix();
+	environment.camera_view = camera_control.camera_model.matrix_view();
+	environment.light = camera_control.camera_model.position();
 	
+
+	// Draw the 3D reference frame axes if enabled
+	if (gui.display_frame)
+		draw(global_frame, environment);
+
+	// Update time
+	timer.update();
+
+	glDepthMask(GL_FALSE); // disable depth-buffer writing
+	draw(skybox, environment);
+	glDepthMask(GL_TRUE);
+	
+	// Draw all the shapes
+	draw(terrain, environment);
+	draw(tree, environment);
+	draw(cube1, environment);
+	
+	int nombre_tours = 8;
+	castle_display(nombre_tours);
+	tree_display();
+	/*
 	for (int i = 0; i < tree_position.size(); i++) {
 		vec3 a = tree_position[i];
 		if (a[2] < 0.5f) {
@@ -216,7 +243,7 @@ void scene_structure::display_frame()
 			foliage.model.scaling = 5.0f;
 			draw(foliage, environment);
 		} 
-	}
+	}*/
 	
 
 	// Animate the second cube in the water

@@ -77,11 +77,14 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable trunk;
 	mesh_drawable branches;
 	mesh_drawable foliage;
+	mesh_drawable lake;
 	skybox_drawable skybox;
 	std::vector<cgp::vec3> castle_position;
 	std::vector<cgp::vec3> tree_position;
 	std::vector<float> random_rotation;
 
+	void castle_display(int nombre_tours);
+	void tree_display();
 
 	// ****************************** //
 	// Callback functions
