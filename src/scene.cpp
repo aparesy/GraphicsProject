@@ -30,6 +30,13 @@ void scene_structure::initialize()
 		1000            // Depth max
 	};
 
+	player_camera.initialize(inputs, window); 
+	//   look_at(camera_position, targeted_point, up_direction)
+	player_camera.look_at(
+		{ 5.0f, -4.0f, 3.5f } /* position of the camera in the 3D scene */,
+		{0,0,0} /* targeted point in 3D scene */,
+		{0,0,1} /* direction of the "up" vector */);
+
 
 	// General information
 	display_info();
@@ -200,8 +207,10 @@ void scene_structure::display_frame()
 	// Set the light to the current position of the camera
     camera_projection.aspect_ratio = window.aspect_ratio();
 	environment.camera_projection = camera_projection.matrix();
-	environment.camera_view = camera_control.camera_model.matrix_view();
-	environment.light = camera_control.camera_model.position();
+	//environment.camera_view = camera_control.camera_model.matrix_view();
+	environment.camera_view = player_camera.camera_model.matrix_view();
+	//environment.light = camera_control.camera_model.position();
+	environment.light = player_camera.camera_model.position();
 	
 
 	// Draw the 3D reference frame axes if enabled
@@ -274,20 +283,24 @@ void scene_structure::display_gui()
 void scene_structure::mouse_move_event()
 {
 	if (!inputs.keyboard.shift)
-		camera_control.action_mouse_move();
+		//camera_control.action_mouse_move();
+		player_camera.action_mouse_move();
 	
 }
 void scene_structure::mouse_click_event()
 {
-	camera_control.action_mouse_click();
+	//camera_control.action_mouse_click();
+	player_camera.action_mouse_click();
 }
 void scene_structure::keyboard_event()
 {
-	camera_control.action_keyboard();
+	// camera_control.action_keyboard();
+	player_camera.action_keyboard();
 }
 void scene_structure::idle_frame()
 {
-	camera_control.idle_frame();
+	//camera_control.idle_frame();
+	player_camera.idle_frame();
 	
 }
 
@@ -295,7 +308,8 @@ void scene_structure::display_info()
 {
 	std::cout << "\nCAMERA CONTROL:" << std::endl;
 	std::cout << "-----------------------------------------------" << std::endl;
-	std::cout << camera_control.doc_usage() << std::endl;
+	// std::cout << camera_control.doc_usage() << std::endl;
+	std::cout << player_camera.doc_usage() << std::endl;
 	std::cout << "-----------------------------------------------\n" << std::endl;
 
 

@@ -50,6 +50,7 @@ struct scene_structure : cgp::scene_inputs_generic {
 
 	// Controller of the camera (extrinsic parameters: position/orientation) -- to be adapted to the desired model and behavior
 	camera_controller_orbit_euler camera_control; 
+	camera_controller_first_person player_camera;
 
 	// The model of camera projection (intrinsic parameters)
 	camera_projection_perspective camera_projection;
