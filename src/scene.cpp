@@ -31,16 +31,15 @@ void scene_structure::initialize()
 	};
 
 	player_camera.initialize(inputs, window); 
-	//   look_at(camera_position, targeted_point, up_direction)
+
 	player_camera.look_at(
-		{ 5.0f, -4.0f, 3.5f } /* position of the camera in the 3D scene */,
+		{ player.x+100.f, player.y+1.f, player.z+1.f} /* position of the camera in the 3D scene */,
 		{0,0,0} /* targeted point in 3D scene */,
 		{0,0,1} /* direction of the "up" vector */);
 
 
 	// General information
 	display_info();
-
 	// Create 3D coordinate frame (x, y, z axes) for visual reference
 	global_frame.initialize_data_on_gpu(mesh_primitive_frame());
 

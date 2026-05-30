@@ -5,6 +5,7 @@
 
 #include "environment.hpp"
 #include "terrain.hpp"
+#include "objects.hpp"
 
 using cgp::mesh_drawable;
 
@@ -79,6 +80,7 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable branches;
 	mesh_drawable foliage;
 	mesh_drawable lake;
+	player_object player;
 	skybox_drawable skybox;
 	std::vector<cgp::vec3> castle_position;
 	std::vector<cgp::vec3> tree_position;
