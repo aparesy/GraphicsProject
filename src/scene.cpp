@@ -36,6 +36,7 @@ void scene_structure::initialize()
 		{1.f,0.f,100.f},
 		{0.f,0.f,1.f}
 	);
+	player_camera.translation_speed=5;
 
 	// General information
 	display_info();
@@ -213,7 +214,7 @@ void scene_structure::display_frame()
 		}
 		return;
 	};
-	apply_gravity(0.5f, 0.2f);
+	apply_gravity(0.5f, 10.f);
 
 	// Set the light to the current position of the camera
     camera_projection.aspect_ratio = window.aspect_ratio();
