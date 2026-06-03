@@ -15,13 +15,13 @@ void scene_structure::initialize()
 
 	// Set the behavior of the camera and its initial position
 	// ********************************************** //
-	camera_control.initialize(inputs, window); 
-	camera_control.set_rotation_axis_z(); // camera rotates around z-axis
-	//   look_at(camera_position, targeted_point, up_direction)
-	camera_control.look_at(
-		{ 5.0f, -4.0f, 3.5f } /* position of the camera in the 3D scene */,
-		{0,0,0} /* targeted point in 3D scene */,
-		{0,0,1} /* direction of the "up" vector */);
+	// camera_control.initialize(inputs, window); 
+	// camera_control.set_rotation_axis_z(); // camera rotates around z-axis
+	// //   look_at(camera_position, targeted_point, up_direction)
+	// camera_control.look_at(
+	// 	{ 5.0f, -4.0f, 3.5f } /* position of the camera in the 3D scene */,
+	// 	{0,0,0} /* targeted point in 3D scene */,
+	// 	{0,0,1} /* direction of the "up" vector */);
 
 	camera_projection = camera_projection_perspective{
 		50.0f * Pi/180, // Field of view
@@ -31,12 +31,11 @@ void scene_structure::initialize()
 	};
 
 	player_camera.initialize(inputs, window); 
-
 	player_camera.look_at(
-		{ player.x+100.f, player.y+1.f, player.z+1.f} /* position of the camera in the 3D scene */,
-		{0,0,0} /* targeted point in 3D scene */,
-		{0,0,1} /* direction of the "up" vector */);
-
+		{0.f,0.f,100.f},
+		{1.f,0.f,100.f},
+		{0.f,0.f,1.f}
+	);
 
 	// General information
 	display_info();
@@ -203,6 +202,19 @@ void scene_structure::tree_display() {
 // Note that you should avoid having costly computation and large allocation defined there. This function is mostly used to call the draw() functions on pre-existing data.
 void scene_structure::display_frame()
 {
+	auto apply_gravity = [&](float g, float epsilon){
+		auto curpos = player_camera.camera_model.position();
+		float terrain_height = terrain_data.evaluate_height(curpos.x, curpos.y);
+		if (curpos.z > terrain_height + epsilon/2.f){
+			player_camera.camera_model.position_camera.z -= g;
+		}
+		if (curpos.z < terrain_height + epsilon/2.f){
+			player_camera.camera_model.position_camera.z = terrain_height + epsilon/2.f;
+		}
+		return;
+	};
+	apply_gravity(0.5f, 0.2f);
+
 	// Set the light to the current position of the camera
     camera_projection.aspect_ratio = window.aspect_ratio();
 	environment.camera_projection = camera_projection.matrix();
