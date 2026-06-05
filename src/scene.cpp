@@ -5,6 +5,7 @@ using namespace cgp;
 
 
 
+
 int nombre_rotations = 20;
 // Main initialization function called once at program startup
 // Sets up the camera, 3D scene elements, and the image animation system
@@ -52,6 +53,12 @@ void scene_structure::initialize()
 	terrain.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/rock_terrain.jpg", GL_REPEAT, GL_REPEAT);
 	terrain.supplementary_texture["snow"].load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow.jpg", GL_REPEAT, GL_REPEAT);
 	terrain.material.phong  = { 0.4f, 0.6f, 0, 1 };
+
+	lake.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 1.0f, 0.0f), vec3(0.0f, 1.0f, 0.0f)));
+	lake.model.scaling = 100.0f;
+
+	lake0.initialize();
+
 
 	tree.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/palm_tree/palm_tree.obj"));
 	tree.model.rotation = rotation_transform::from_axis_angle({ 1,0,0 }, Pi / 2.0f);
@@ -193,6 +200,34 @@ void scene_structure::tree_display() {
 	}
 }
 
+void scene_structure::lake_store() {
+	//draw(lake, environment);
+	lake0.start_pass_1();
+	//set camera at the opposite of the lake
+	camera_projection.aspect_ratio = window.aspect_ratio();
+	environment.camera_projection = camera_projection.matrix();
+	environment.camera_view = camera_control.camera_model.matrix_view();
+	environment.light = camera_control.camera_model.position();
+	
+
+	// display everything that should be reflected in the lake
+	
+	glDepthMask(GL_FALSE); // disable depth-buffer writing
+	draw(skybox, environment);
+	glDepthMask(GL_TRUE);
+	draw(terrain, environment);
+
+
+
+	lake0.end_pass_1();
+	lake0.start_pass_2();
+	
+}
+
+void scene_structure::lake_display() {
+	lake0.draw_pass_2(environment);
+	lake0.end_pass_2();
+}
 // This function is called permanently at every new frame
 // Note that you should avoid having costly computation and large allocation defined there. This function is mostly used to call the draw() functions on pre-existing data.
 void scene_structure::display_frame()
@@ -211,39 +246,26 @@ void scene_structure::display_frame()
 	// Update time
 	timer.update();
 
+	lake_store();
+	
+
 	glDepthMask(GL_FALSE); // disable depth-buffer writing
 	draw(skybox, environment);
 	glDepthMask(GL_TRUE);
 	
+	lake_display();
+
 	// Draw all the shapes
 	draw(terrain, environment);
+	
 	draw(tree, environment);
 	draw(cube1, environment);
 	
 	int nombre_tours = 8;
 	castle_display(nombre_tours);
 	tree_display();
-	/*
-	for (int i = 0; i < tree_position.size(); i++) {
-		vec3 a = tree_position[i];
-		if (a[2] < 0.5f) {
-			float r = random_rotation[i % nombre_rotations];
-			cgp::rotation_transform redress = rotation_axis_angle(vec3(1.0, 0.0f, 0.0f), Pi / 2);
-			cgp::rotation_transform turn = rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), r) * redress;
-			trunk.model.rotation = turn;
-			trunk.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
-			trunk.model.scaling = 5.0f;
-			draw(trunk, environment);
-			branches.model.rotation = turn;
-			branches.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
-			branches.model.scaling = 5.0f;
-			draw(branches, environment);
-			foliage.model.rotation = turn;
-			foliage.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
-			foliage.model.scaling = 5.0f;
-			draw(foliage, environment);
-		} 
-	}*/
+	
+	
 	
 
 	// Animate the second cube in the water

@@ -5,6 +5,7 @@
 
 #include "environment.hpp"
 #include "terrain.hpp"
+#include "lakeframebuffer.hpp"
 
 using cgp::mesh_drawable;
 
@@ -78,6 +79,7 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable branches;
 	mesh_drawable foliage;
 	mesh_drawable lake;
+	lakeframebuffer lake0;
 	skybox_drawable skybox;
 	std::vector<cgp::vec3> castle_position;
 	std::vector<cgp::vec3> tree_position;
@@ -85,6 +87,8 @@ struct scene_structure : cgp::scene_inputs_generic {
 
 	void castle_display(int nombre_tours);
 	void tree_display();
+	void lake_display();
+	void lake_store();
 
 	// ****************************** //
 	// Callback functions
