@@ -6,6 +6,7 @@
 #include "environment.hpp"
 #include "terrain.hpp"
 #include "lakeframebuffer.hpp"
+#include "objects.hpp"
 
 using cgp::mesh_drawable;
 
@@ -51,6 +52,7 @@ struct scene_structure : cgp::scene_inputs_generic {
 
 	// Controller of the camera (extrinsic parameters: position/orientation) -- to be adapted to the desired model and behavior
 	camera_controller_orbit_euler camera_control; 
+	camera_controller_first_person player_camera;
 
 	// The model of camera projection (intrinsic parameters)
 	camera_projection_perspective camera_projection;
@@ -79,7 +81,6 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable branches;
 	mesh_drawable foliage;
 	mesh_drawable lake;
-	lakeframebuffer lake0;
 	skybox_drawable skybox;
 	std::vector<cgp::vec3> castle_position;
 	std::vector<cgp::vec3> tree_position;

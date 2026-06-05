@@ -9,9 +9,11 @@ Pour changer la caméra : scene.hpp -> l 52
 # Todo
 
 Trouver un nom pour le projet
-Terrain -> Apply the texture on the terrain in a coherent way
+Terrain
 Ciel
 Musique
+Player camera
+Mini-map ?
 
 # Conseils
 
