@@ -14,15 +14,15 @@ void scene_structure::initialize()
 	
 	std::cout << "Start function scene_structure::initialize()" << std::endl;
 
-	// Set the behavior of the camera and its initial position
-	// ********************************************** //
-	// camera_control.initialize(inputs, window); 
-	// camera_control.set_rotation_axis_z(); // camera rotates around z-axis
-	// //   look_at(camera_position, targeted_point, up_direction)
-	// camera_control.look_at(
-	// 	{ 5.0f, -4.0f, 3.5f } /* position of the camera in the 3D scene */,
-	// 	{0,0,0} /* targeted point in 3D scene */,
-	// 	{0,0,1} /* direction of the "up" vector */);
+	 //Set the behavior of the camera and its initial position
+	 
+	 camera_control.initialize(inputs, window); 
+	 camera_control.set_rotation_axis_z(); // camera rotates around z-axis
+	 //   look_at(camera_position, targeted_point, up_direction)
+	 camera_control.look_at(
+	 	{ 5.0f, -4.0f, 3.5f } /* position of the camera in the 3D scene */,
+	 	{0,0,0} /* targeted point in 3D scene */,
+	 	{0,0,1} /* direction of the "up" vector */);
 
 	camera_projection = camera_projection_perspective{
 		50.0f * Pi/180, // Field of view
@@ -210,10 +210,10 @@ void scene_structure::lake_store() {
 	//draw(lake, environment);
 	lake0.start_pass_1();
 	//set camera at the opposite of the lake
-	camera_projection.aspect_ratio = window.aspect_ratio();
-	environment.camera_projection = camera_projection.matrix();
-	environment.camera_view = camera_control.camera_model.matrix_view();
-	environment.light = camera_control.camera_model.position();
+	environment.camera_view = environment.camera_view;
+	environment.light = camera_control.camera_model.position() - vec3(0.0f,0.0f , - 2 * camera_control.camera_model.position().z);
+	/*environment.camera_view = player_camera.camera_model.matrix_view();
+	environment.light = player_camera.camera_model.position();*/
 	
 
 	// display everything that should be reflected in the lake
@@ -251,13 +251,15 @@ void scene_structure::display_frame()
 	};
 	apply_gravity(0.5f, 10.f);
 
+	
+
 	// Set the light to the current position of the camera
     camera_projection.aspect_ratio = window.aspect_ratio();
 	environment.camera_projection = camera_projection.matrix();
-	//environment.camera_view = camera_control.camera_model.matrix_view();
-	environment.camera_view = player_camera.camera_model.matrix_view();
-	//environment.light = camera_control.camera_model.position();
-	environment.light = player_camera.camera_model.position();
+	environment.camera_view = camera_control.camera_model.matrix_view();
+	//environment.camera_view = player_camera.camera_model.matrix_view();
+	environment.light = camera_control.camera_model.position();
+	//environment.light = player_camera.camera_model.position();
 	
 
 	// Draw the 3D reference frame axes if enabled
@@ -317,23 +319,23 @@ void scene_structure::display_gui()
 void scene_structure::mouse_move_event()
 {
 	if (!inputs.keyboard.shift)
-		//camera_control.action_mouse_move();
+		camera_control.action_mouse_move();
 		player_camera.action_mouse_move();
 	
 }
 void scene_structure::mouse_click_event()
 {
-	//camera_control.action_mouse_click();
+	camera_control.action_mouse_click();
 	player_camera.action_mouse_click();
 }
 void scene_structure::keyboard_event()
 {
-	// camera_control.action_keyboard();
+	camera_control.action_keyboard();
 	player_camera.action_keyboard();
 }
 void scene_structure::idle_frame()
 {
-	//camera_control.idle_frame();
+	camera_control.idle_frame();
 	player_camera.idle_frame();
 	
 }
