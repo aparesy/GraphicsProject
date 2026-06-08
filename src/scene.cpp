@@ -56,8 +56,9 @@ void scene_structure::initialize()
 	terrain.initialize_data_on_gpu(terrain_mesh);
 
 	terrain.shader.load(project::path + "shaders/mesh_terrain/mesh_terrain.vert.glsl", project::path + "shaders/mesh_terrain/mesh_terrain.frag.glsl");
-	terrain.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/rock_terrain.jpg", GL_REPEAT, GL_REPEAT);
-	terrain.supplementary_texture["snow"].load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow.jpg", GL_REPEAT, GL_REPEAT);
+	terrain.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/rocks.jpg", GL_REPEAT, GL_REPEAT);
+	terrain.supplementary_texture["snow"].load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow.jpg", GL_MIRRORED_REPEAT,
+		GL_MIRRORED_REPEAT);
 	terrain.material.phong  = { 0.4f, 0.6f, 0, 1 };
 
 	lake.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 1.0f, 0.0f), vec3(0.0f, 1.0f, 0.0f)));
@@ -190,16 +191,17 @@ void scene_structure::tree_display() {
 			float r = random_rotation[i % nombre_rotations];
 			cgp::rotation_transform redress = rotation_axis_angle(vec3(1.0, 0.0f, 0.0f), Pi / 2);
 			cgp::rotation_transform turn = rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), r) * redress;
+			vec3 p = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]) - 0.4f);
 			trunk.model.rotation = turn;
-			trunk.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			trunk.model.translation = p;
 			trunk.model.scaling = 5.0f;
 			draw(trunk, environment);
 			branches.model.rotation = turn;
-			branches.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			branches.model.translation = p;
 			branches.model.scaling = 5.0f;
 			draw(branches, environment);
 			foliage.model.rotation = turn;
-			foliage.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			foliage.model.translation = p;
 			foliage.model.scaling = 5.0f;
 			draw(foliage, environment);
 		}
@@ -209,9 +211,15 @@ void scene_structure::tree_display() {
 void scene_structure::lake_store() {
 	//draw(lake, environment);
 	lake0.start_pass_1();
+	//store the initial state of the camera
+	auto store = environment.camera_view;
 	//set camera at the opposite of the lake
-	environment.camera_view = environment.camera_view;
-	environment.light = camera_control.camera_model.position() - vec3(0.0f,0.0f , - 2 * camera_control.camera_model.position().z);
+	
+	vec3 tr = -vec3(0.0f, 0.0f, -2 * camera_control.camera_model.position().z);
+	
+	
+	environment.camera_view = environment.camera_view * mat4::build_diagonal(1.0f , 1.0f , -1.0f , 1.0f);
+	environment.light = camera_control.camera_model.position() + tr;
 	/*environment.camera_view = player_camera.camera_model.matrix_view();
 	environment.light = player_camera.camera_model.position();*/
 	
@@ -222,10 +230,12 @@ void scene_structure::lake_store() {
 	draw(skybox, environment);
 	glDepthMask(GL_TRUE);
 	draw(terrain, environment);
+	castle_display(8);
 
 
-
+	environment.camera_view = store;
 	lake0.end_pass_1();
+	lake0.update_screen_size(window.width,window.height);
 	lake0.start_pass_2();
 	
 }
@@ -269,14 +279,14 @@ void scene_structure::display_frame()
 	// Update time
 	timer.update();
 
-	// lake_store();
+	lake_store();
 	
 
 	glDepthMask(GL_FALSE); // disable depth-buffer writing
 	draw(skybox, environment);
 	glDepthMask(GL_TRUE);
 	
-	// lake_display();
+	lake_display();
 
 	// Draw all the shapes
 	draw(terrain, environment);
