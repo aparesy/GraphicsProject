@@ -249,7 +249,7 @@ void scene_structure::display_frame()
 		}
 		return;
 	};
-	apply_gravity(0.5f, 10.f);
+	apply_gravity(0.f, 10.f);
 
 	// Set the light to the current position of the camera
     camera_projection.aspect_ratio = window.aspect_ratio();
@@ -267,14 +267,14 @@ void scene_structure::display_frame()
 	// Update time
 	timer.update();
 
-	lake_store();
+	// lake_store();
 	
 
 	glDepthMask(GL_FALSE); // disable depth-buffer writing
 	draw(skybox, environment);
 	glDepthMask(GL_TRUE);
 	
-	lake_display();
+	// lake_display();
 
 	// Draw all the shapes
 	draw(terrain, environment);

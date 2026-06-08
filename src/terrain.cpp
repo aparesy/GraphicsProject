@@ -14,16 +14,18 @@ float terrain_structure::to_normalized(float x) const
 
 float terrain_structure::evaluate_height(float x, float y) const
 {
-    x/=10.0f;
-    y/=10.0f;
+    float scale = 10.f;
+    x/=scale;
+    y/=scale;
 
-    float max = 60.0f * noise_perlin(vec2(0.1f * x + 400.f, 0.1f * y + 400.f) * 0.02f, 3, 0.8f, 2.0f) -50.0f + 20.0f * noise_perlin(vec2(0.7f * x + 400.f, 0.7f * y + 400.f) * 0.02f, 3, 0.8f, 2.0f);
-    float min = 2.0f * noise_perlin(vec2(0.2f*x +1000.f, 0.2f * y + 1000.f) * 0.02f, 7, 0.6f, 2.0f) + 5.0f;
-    float h = 40.0f * noise_perlin(vec2(x * 0.7f + 1400.f, y * 0.7f + 1700.f) * 0.02f, 9, 0.7f, 2.0f) - 35.0f;
+    float max = 60.0f * noise_perlin(vec2(0.1f * x + 400.f, 0.1f * y + 400.f) * 0.02f, 3, 0.8f, 2.0f) - 95.0f + 10.0f * noise_perlin(vec2(0.7f * x + 400.f, 0.7f * y + 400.f) * 0.02f, 3, 0.8f, 2.0f);
+    float min = 30.0f * noise_perlin(vec2(0.2f*x +1000.f, 0.2f * y + 1000.f) * 0.02f, 5, 0.6f, 2.0f) - 100.0f;
+    float h = 40.0f * noise_perlin(vec2(x * 0.5f + 1400.f, y * 0.5f + 1700.f) * 0.02f, 4, 0.7f, 2.0f) - 85.0f;
+
     //return max - 120.0f;
-    if (h > max) return max - 50.0f;
-    if(h < min) return min - 50.0f;
-    return h - 50.0f;
+    if (h > max) return max;
+    else if (h < min) return min;
+    else return h;
     
     //return max * interpol + min * (2.0f-interpol) ;
 
