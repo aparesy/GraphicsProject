@@ -86,7 +86,7 @@ struct scene_structure : cgp::scene_inputs_generic {
 	std::vector<cgp::vec3> castle_position;
 	std::vector<cgp::vec3> tree_position;
 	std::vector<float> random_rotation;
-
+	lakeframebuffer lake0;
 	void castle_display(int nombre_tours);
 	void tree_display();
 	void lake_display();
