@@ -66,7 +66,7 @@ void scene_structure::initialize()
 	lake.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 1.0f, 0.0f), vec3(0.0f, 1.0f, 0.0f)));
 	lake.model.scaling = 100.0f;
 
-	lake0.initialize(vec3(70.0f, -400.0f, -43.0f));
+	lake0.initialize(vec3(70.0f, -400.0f, -45.0f));
 
 
 	tree.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/palm_tree/palm_tree.obj"));
@@ -220,7 +220,7 @@ void scene_structure::lake_store() {
 	vec3 tr = -vec3(0.0f, 0.0f, -2 * (camera_control.camera_model.position().z - lake_height));
 	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f , 0.0f ,- lake_height)) ;
 	environment.camera_view = environment.camera_view * mat4::build_diagonal(1.0f, 1.0f, -1.0f, 1.0f);
-		environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f, 0.0f, lake_height));
+	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f, 0.0f, lake_height));
 	environment.light = camera_control.camera_model.position() + tr;
 	/*environment.camera_view = player_camera.camera_model.matrix_view();
 	environment.light = player_camera.camera_model.position();*/

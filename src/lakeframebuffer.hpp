@@ -1,6 +1,7 @@
 #pragma once
 
 #include "cgp/cgp.hpp"
+#include "environment.hpp"
 
 struct lakeframebuffer {
 	cgp::opengl_fbo_structure fbo;
