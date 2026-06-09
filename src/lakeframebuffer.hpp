@@ -8,6 +8,7 @@ struct lakeframebuffer {
 	
 
 	void initialize();
+	void initialize(cgp::vec3 p);
 	void set_lakeshader(cgp::opengl_shader_structure const& shader);
 
 	void update_screen_size(int width, int height);

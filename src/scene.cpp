@@ -61,10 +61,12 @@ void scene_structure::initialize()
 		GL_MIRRORED_REPEAT);
 	terrain.material.phong  = { 0.4f, 0.6f, 0, 1 };
 
+	lake_height = -45.0f;
+
 	lake.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 1.0f, 0.0f), vec3(0.0f, 1.0f, 0.0f)));
 	lake.model.scaling = 100.0f;
 
-	lake0.initialize();
+	lake0.initialize(vec3(70.0f, -400.0f, -43.0f));
 
 
 	tree.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/palm_tree/palm_tree.obj"));
@@ -215,10 +217,10 @@ void scene_structure::lake_store() {
 	auto store = environment.camera_view;
 	//set camera at the opposite of the lake
 	
-	vec3 tr = -vec3(0.0f, 0.0f, -2 * camera_control.camera_model.position().z);
-	
-	
-	environment.camera_view = environment.camera_view * mat4::build_diagonal(1.0f , 1.0f , -1.0f , 1.0f);
+	vec3 tr = -vec3(0.0f, 0.0f, -2 * (camera_control.camera_model.position().z - lake_height));
+	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f , 0.0f ,- lake_height)) ;
+	environment.camera_view = environment.camera_view * mat4::build_diagonal(1.0f, 1.0f, -1.0f, 1.0f);
+		environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f, 0.0f, lake_height));
 	environment.light = camera_control.camera_model.position() + tr;
 	/*environment.camera_view = player_camera.camera_model.matrix_view();
 	environment.light = player_camera.camera_model.position();*/

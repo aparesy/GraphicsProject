@@ -9,6 +9,14 @@ void lakeframebuffer::initialize() {
 	lake.texture = fbo.texture;
 }
 
+void lakeframebuffer::initialize(vec3 p) {
+	fbo.initialize();
+	lake.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(-1.0f, -1.0f, 0.0f),vec3(1.0f, -1.0f, 0.0f), vec3(1.0f, 1.0f, 0.0f),vec3(-1.0f, 1.0f, 0.0f)));
+	lake.model.scaling = 200.0f;
+	lake.model.translation = p;
+	lake.texture = fbo.texture;
+}
+
 void lakeframebuffer::set_lakeshader(opengl_shader_structure const& shader) {
 	lake.shader = shader;
 }
