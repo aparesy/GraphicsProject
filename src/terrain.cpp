@@ -57,7 +57,7 @@ std::vector<cgp::vec3> terrain_structure::generate_tree_position(int N_positions
         int j = 0;
         vec3 b = vec3(x, y, 0.0f);
         while (a && (j<n)) {
-            if (norm(castle[j] - b) < 60.0f) a = false;
+            if ((norm(castle[j] - b) < 60.0f) || (((x - 70.0f) < 200.0f) && ((y + 400.0f) < 200.0f))) a = false;
             j++;
         }
         if (a) v[i] = vec3(x, y, 0.0f);

@@ -47,7 +47,7 @@ void scene_structure::initialize()
 	// Initialize the shapes of the scene
 	// ***************************************** //
 	castle_position = terrain_data.generate_castle_position(1);
-	tree_position = terrain_data.generate_tree_position(300 , castle_position);
+	tree_position = terrain_data.generate_tree_position(700 , castle_position);
 	random_rotation = terrain_data.generate_random_rotation(nombre_rotations);
 
 	gui.display_frame = true;
@@ -62,9 +62,6 @@ void scene_structure::initialize()
 	terrain.material.phong  = { 0.4f, 0.6f, 0, 1 };
 
 	lake_height = -45.0f;
-
-	lake.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 1.0f, 0.0f), vec3(0.0f, 1.0f, 0.0f)));
-	lake.model.scaling = 100.0f;
 
 	lake0.initialize(vec3(70.0f, -400.0f, -45.0f));
 
@@ -218,7 +215,8 @@ void scene_structure::lake_store() {
 	//set camera at the opposite of the lake
 	
 	vec3 tr = -vec3(0.0f, 0.0f, -2 * (camera_control.camera_model.position().z - lake_height));
-	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f , 0.0f ,- lake_height)) ;
+	
+	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f ,0.0f , - lake_height)) ;
 	environment.camera_view = environment.camera_view * mat4::build_diagonal(1.0f, 1.0f, -1.0f, 1.0f);
 	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f, 0.0f, lake_height));
 	environment.light = camera_control.camera_model.position() + tr;
