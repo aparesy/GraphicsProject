@@ -110,7 +110,7 @@ void main()
 	// *************************************** //
 
 	// Current uv coordinates
-	vec2 uv_image = vec2(fragment.uv.x, fragment.uv.y);
+	vec2 uv_image = 4.0f * vec2(fragment.uv.x, fragment.uv.y);
 	if(material.texture_settings.texture_inverse_v) {
 		uv_image.y = 1.0-uv_image.y;
 	}
@@ -127,7 +127,7 @@ void main()
 	float height = fragment.position[2];
 		if (height < -45.0f) color_image_texture = texture(image_texture, uv_image);
 		else {
-			if (height < -10.0f) color_image_texture = blendTextures (image_texture , snow , fragment.uv , height , -30.0f ,15.0f);
+			if (height < -10.0f) color_image_texture = blendTextures (image_texture , snow , 4.0f * fragment.uv , height , -30.0f ,15.0f);
 			else color_image_texture = texture(snow , uv_image);
 		}
 	/*

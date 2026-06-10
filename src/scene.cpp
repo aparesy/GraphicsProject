@@ -14,15 +14,15 @@ void scene_structure::initialize()
 	
 	std::cout << "Start function scene_structure::initialize()" << std::endl;
 
-	// Set the behavior of the camera and its initial position
-	// ********************************************** //
-	// camera_control.initialize(inputs, window); 
-	// camera_control.set_rotation_axis_z(); // camera rotates around z-axis
-	// //   look_at(camera_position, targeted_point, up_direction)
-	// camera_control.look_at(
-	// 	{ 5.0f, -4.0f, 3.5f } /* position of the camera in the 3D scene */,
-	// 	{0,0,0} /* targeted point in 3D scene */,
-	// 	{0,0,1} /* direction of the "up" vector */);
+	 //Set the behavior of the camera and its initial position
+	 
+	 camera_control.initialize(inputs, window); 
+	 camera_control.set_rotation_axis_z(); // camera rotates around z-axis
+	 //   look_at(camera_position, targeted_point, up_direction)
+	 camera_control.look_at(
+	 	{ 5.0f, -4.0f, 3.5f } /* position of the camera in the 3D scene */,
+	 	{0,0,0} /* targeted point in 3D scene */,
+	 	{0,0,1} /* direction of the "up" vector */);
 
 	camera_projection = camera_projection_perspective{
 		50.0f * Pi/180, // Field of view
@@ -56,14 +56,17 @@ void scene_structure::initialize()
 	terrain.initialize_data_on_gpu(terrain_mesh);
 
 	terrain.shader.load(project::path + "shaders/mesh_terrain/mesh_terrain.vert.glsl", project::path + "shaders/mesh_terrain/mesh_terrain.frag.glsl");
-	terrain.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/rock_terrain.jpg", GL_REPEAT, GL_REPEAT);
-	terrain.supplementary_texture["snow"].load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow.jpg", GL_REPEAT, GL_REPEAT);
+	terrain.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/rocks.jpg", GL_REPEAT, GL_REPEAT);
+	terrain.supplementary_texture["snow"].load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow.jpg", GL_MIRRORED_REPEAT,
+		GL_MIRRORED_REPEAT);
 	terrain.material.phong  = { 0.4f, 0.6f, 0, 1 };
+
+	lake_height = -45.0f;
 
 	lake.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 1.0f, 0.0f), vec3(0.0f, 1.0f, 0.0f)));
 	lake.model.scaling = 100.0f;
 
-	lake0.initialize();
+	lake0.initialize(vec3(70.0f, -400.0f, -45.0f));
 
 
 	tree.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/palm_tree/palm_tree.obj"));
@@ -225,16 +228,17 @@ void scene_structure::tree_display() {
 			float r = random_rotation[i % nombre_rotations];
 			cgp::rotation_transform redress = rotation_axis_angle(vec3(1.0, 0.0f, 0.0f), Pi / 2);
 			cgp::rotation_transform turn = rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), r) * redress;
+			vec3 p = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]) - 0.4f);
 			trunk.model.rotation = turn;
-			trunk.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			trunk.model.translation = p;
 			trunk.model.scaling = 5.0f;
 			draw(trunk, environment);
 			branches.model.rotation = turn;
-			branches.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			branches.model.translation = p;
 			branches.model.scaling = 5.0f;
 			draw(branches, environment);
 			foliage.model.rotation = turn;
-			foliage.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+			foliage.model.translation = p;
 			foliage.model.scaling = 5.0f;
 			draw(foliage, environment);
 		}
@@ -276,11 +280,17 @@ void scene_structure::load_skybox(bool day) {
 void scene_structure::lake_store() {
 	//draw(lake, environment);
 	lake0.start_pass_1();
+	//store the initial state of the camera
+	auto store = environment.camera_view;
 	//set camera at the opposite of the lake
-	camera_projection.aspect_ratio = window.aspect_ratio();
-	environment.camera_projection = camera_projection.matrix();
-	environment.camera_view = camera_control.camera_model.matrix_view();
-	environment.light = camera_control.camera_model.position();
+	
+	vec3 tr = -vec3(0.0f, 0.0f, -2 * (camera_control.camera_model.position().z - lake_height));
+	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f , 0.0f ,- lake_height)) ;
+	environment.camera_view = environment.camera_view * mat4::build_diagonal(1.0f, 1.0f, -1.0f, 1.0f);
+	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f, 0.0f, lake_height));
+	environment.light = camera_control.camera_model.position() + tr;
+	/*environment.camera_view = player_camera.camera_model.matrix_view();
+	environment.light = player_camera.camera_model.position();*/
 	
 
 	// display everything that should be reflected in the lake
@@ -289,10 +299,12 @@ void scene_structure::lake_store() {
 	draw(skybox, environment);
 	glDepthMask(GL_TRUE);
 	draw(terrain, environment);
+	castle_display(8);
 
 
-
+	environment.camera_view = store;
 	lake0.end_pass_1();
+	lake0.update_screen_size(window.width,window.height);
 	lake0.start_pass_2();
 	
 }
@@ -318,6 +330,8 @@ void scene_structure::display_frame()
 	};
 	apply_gravity(0.f, 10.f);
 
+	
+
 	// Set the light to the current position of the camera
     camera_projection.aspect_ratio = window.aspect_ratio();
 	environment.camera_projection = camera_projection.matrix();
@@ -341,12 +355,14 @@ void scene_structure::display_frame()
 		was_day = now_day;
 	}
 
-	// lake_store();
+	lake_store();
 	
 
 	glDepthMask(GL_FALSE); // disable depth-buffer writing
 	draw(skybox, environment);
 	glDepthMask(GL_TRUE);
+	
+	lake_display();
 
 	// Sun sphere visible during the day
 	if (cycle.is_day()) {
@@ -399,23 +415,23 @@ void scene_structure::display_gui()
 void scene_structure::mouse_move_event()
 {
 	if (!inputs.keyboard.shift)
-		//camera_control.action_mouse_move();
+		camera_control.action_mouse_move();
 		player_camera.action_mouse_move();
 	
 }
 void scene_structure::mouse_click_event()
 {
-	//camera_control.action_mouse_click();
+	camera_control.action_mouse_click();
 	player_camera.action_mouse_click();
 }
 void scene_structure::keyboard_event()
 {
-	// camera_control.action_keyboard();
+	camera_control.action_keyboard();
 	player_camera.action_keyboard();
 }
 void scene_structure::idle_frame()
 {
-	//camera_control.idle_frame();
+	camera_control.idle_frame();
 	player_camera.idle_frame();
 	
 }

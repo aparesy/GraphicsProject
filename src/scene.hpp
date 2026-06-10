@@ -82,7 +82,9 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable branches;
 	mesh_drawable foliage;
 	mesh_drawable lake;
+	lakeframebuffer lake0;
 	skybox_drawable skybox;
+	float lake_height;
 	std::vector<cgp::vec3> castle_position;
 	std::vector<cgp::vec3> tree_position;
 	std::vector<float> random_rotation;
