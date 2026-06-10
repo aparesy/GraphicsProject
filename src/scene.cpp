@@ -28,7 +28,7 @@ void scene_structure::initialize()
 		50.0f * Pi/180, // Field of view
 		1.0f,           // Aspect ratio
 		0.01f,          // Depth min
-		1000            // Depth max
+		5000.0f         // Depth max
 	};
 
 	player_camera.initialize(inputs, window); 
@@ -47,7 +47,7 @@ void scene_structure::initialize()
 	// Initialize the shapes of the scene
 	// ***************************************** //
 	castle_position = terrain_data.generate_castle_position(1);
-	tree_position = terrain_data.generate_tree_position(300 , castle_position);
+	tree_position = terrain_data.generate_tree_position(600, castle_position);
 	random_rotation = terrain_data.generate_random_rotation(nombre_rotations);
 
 	gui.display_frame = true;
@@ -116,6 +116,25 @@ void scene_structure::initialize()
 	foliage.shader.load(project::path + "shaders/mesh_transparent/mesh_transparent.vert.glsl", project::path + "shaders/mesh_transparent/mesh_transparent.frag.glsl"); // set the shader handling transparency for the foliage
 	foliage.material.phong = { 0.4f, 0.6f, 0, 1 };  // remove specular effect for the billboard
 
+	// Rocks
+	rock.initialize_data_on_gpu(mesh_primitive_cube({0,0,0}, 1.0f));
+	rock.material.color = {0.45f, 0.45f, 0.45f};
+	rock.material.phong = {0.4f, 0.6f, 0.0f, 1.0f};
+
+	std::vector<cgp::vec3> rock_pos = terrain_data.generate_rock_position(150);
+	rock_instances.reserve(150);
+	for (auto const& p : rock_pos) {
+		rock_instance ri;
+		ri.pos = vec3(p.x, p.y, terrain_data.evaluate_height(p.x, p.y));
+		ri.scale = vec3(
+			3.0f + rand_uniform() * 5.0f,
+			3.0f + rand_uniform() * 5.0f,
+			1.5f + rand_uniform() * 2.5f
+		);
+		ri.rotation = rand_uniform() * 2.0f * Pi;
+		rock_instances.push_back(ri);
+	}
+
 	//wall.model.rotation.from_axis_angle(vec3(1.0f , 1.0f , 1.0f),90.0f);
 
 	// replace day with night if you want
@@ -129,6 +148,22 @@ void scene_structure::initialize()
 	skybox.vbo_position.clear();
 	skybox.initialize_data_on_gpu();
 	skybox.texture.initialize_cubemap_on_gpu(sky_right, sky_left, sky_front, sky_back, sky_bottom, sky_top);
+
+	// Sun sphere (emissive: ambient=1, no diffuse/specular)
+	sun_sphere.initialize_data_on_gpu(mesh_primitive_sphere(1.0f));
+	sun_sphere.material.color = {1.0f, 0.95f, 0.7f};
+	sun_sphere.material.phong = {1.0f, 0.0f, 0.0f, 1.0f};
+	sun_sphere.model.scaling = 30.0f;
+
+	// Aurora: large vertical quad at x=900, y in [-1000,1000], z in [100,500]
+	aurora_drawable.initialize_data_on_gpu(mesh_primitive_quadrangle(
+		{900, -1000, 100}, {900,  1000, 100},
+		{900,  1000, 500}, {900, -1000, 500}));
+	aurora_drawable.shader.load(
+		project::path + "shaders/aurora/aurora.vert.glsl",
+		project::path + "shaders/aurora/aurora.frag.glsl");
+
+	was_day = cycle.is_day();
 
 	std::cout << "End function scene_structure::initialize()" << std::endl;
 }
@@ -206,6 +241,38 @@ void scene_structure::tree_display() {
 	}
 }
 
+void scene_structure::rock_display() {
+	for (auto const& r : rock_instances) {
+		rock.model.translation = r.pos;
+		rock.model.scaling_xyz = r.scale;
+		rock.model.set_rotation(rotation_axis_angle({0,0,1}, r.rotation));
+		draw(rock, environment);
+	}
+}
+
+void scene_structure::aurora_display() {
+	uniform_generic_structure aurora_uniforms;
+	aurora_uniforms.uniform_float["aurora_time"] = cycle.time * 2.0f * Pi;
+
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE); // additive blending for light emission
+	glDepthMask(GL_FALSE);
+	draw(aurora_drawable, environment, 1, false, aurora_uniforms);
+	glDepthMask(GL_TRUE);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); // restore normal blending
+}
+
+void scene_structure::load_skybox(bool day) {
+	std::string folder = day ? "assets/sky_day/" : "assets/sky_night/";
+	image_structure sky_front  = image_load_png(folder + "front.png");
+	image_structure sky_back   = image_load_png(folder + "back.png").mirror_horizontal().mirror_vertical();
+	image_structure sky_right  = image_load_png(folder + "right.png").rotate_90_degrees_clockwise();
+	image_structure sky_left   = image_load_png(folder + "left.png").rotate_90_degrees_counterclockwise();
+	image_structure sky_top    = image_load_png(folder + "top.png");
+	image_structure sky_bottom = image_load_png(folder + "bottom.png").mirror_horizontal().mirror_vertical();
+	skybox.texture.initialize_cubemap_on_gpu(sky_right, sky_left, sky_front, sky_back, sky_bottom, sky_top);
+}
+
 void scene_structure::lake_store() {
 	//draw(lake, environment);
 	lake0.start_pass_1();
@@ -256,8 +323,7 @@ void scene_structure::display_frame()
 	environment.camera_projection = camera_projection.matrix();
 	//environment.camera_view = camera_control.camera_model.matrix_view();
 	environment.camera_view = player_camera.camera_model.matrix_view();
-	//environment.light = camera_control.camera_model.position();
-	environment.light = player_camera.camera_model.position();
+	environment.light = cycle.is_day() ? cycle.sun_direction() * 800.0f : vec3(0, 0, 500);
 	
 
 	// Draw the 3D reference frame axes if enabled
@@ -265,7 +331,15 @@ void scene_structure::display_frame()
 		draw(global_frame, environment);
 
 	// Update time
-	timer.update();
+	float dt = timer.update();
+	cycle.update(dt);
+
+	// Swap skybox on day/night transition
+	bool now_day = cycle.is_day();
+	if (now_day != was_day) {
+		load_skybox(now_day);
+		was_day = now_day;
+	}
 
 	// lake_store();
 	
@@ -273,8 +347,12 @@ void scene_structure::display_frame()
 	glDepthMask(GL_FALSE); // disable depth-buffer writing
 	draw(skybox, environment);
 	glDepthMask(GL_TRUE);
-	
-	// lake_display();
+
+	// Sun sphere visible during the day
+	if (cycle.is_day()) {
+		sun_sphere.model.translation = cycle.sun_direction() * 800.0f;
+		draw(sun_sphere, environment);
+	}
 
 	// Draw all the shapes
 	draw(terrain, environment);
@@ -285,9 +363,12 @@ void scene_structure::display_frame()
 	int nombre_tours = 8;
 	castle_display(nombre_tours);
 	tree_display();
-	
-	
-	
+	rock_display();
+
+	// Aurora borealis at night (additive blending)
+	if (!cycle.is_day()) {
+		aurora_display();
+	}
 
 	// Animate the second cube in the water
 	cube2.model.translation = { -1.0f, 6.0f+0.1*sin(0.5f*timer.t), -0.8f + 0.1f * cos(0.5f * timer.t)};
@@ -309,6 +390,7 @@ void scene_structure::display_gui()
 {
 	ImGui::Checkbox("Frame", &gui.display_frame);
 	ImGui::Checkbox("Wireframe", &gui.display_wireframe);
+	ImGui::SliderFloat("Time of day", &cycle.time, 0.0f, 1.0f);
 }
 
 

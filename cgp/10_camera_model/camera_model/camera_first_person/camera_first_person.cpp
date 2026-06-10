@@ -21,9 +21,10 @@ namespace cgp
 	{
 		rotation_transform r_roll  = rotation_transform::from_axis_angle({0,0,-1}, roll);
 		rotation_transform r_pitch = rotation_transform::from_axis_angle({1,0,0}, pitch);
-		rotation_transform r_yaw   = rotation_transform::from_axis_angle({0,1,0}, yaw);
+		// Yaw around world Z (not local Y) so horizontal drag never causes pitch
+		rotation_transform r_yaw   = rotation_transform::from_axis_angle({0,0,-1}, yaw);
 
-		orientation_camera = orientation_camera * inverse(r_yaw * r_pitch * r_roll);
+		orientation_camera = r_yaw * orientation_camera * inverse(r_pitch * r_roll);
 	}
 
 
