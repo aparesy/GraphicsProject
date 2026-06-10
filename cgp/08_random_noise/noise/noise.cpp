@@ -33,7 +33,7 @@ namespace cgp
             f *= frequency_gain;
             a *= persistency;
         }
-        return value;
+        return value; // Entre 0 et 1 à priori
     }
     float noise_perlin(vec3 const& p, int octave, float persistency, float frequency_gain)
     {

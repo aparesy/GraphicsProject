@@ -7,6 +7,7 @@
 #include "terrain.hpp"
 #include "lakeframebuffer.hpp"
 #include "objects.hpp"
+#include "day_night_cycle.hpp"
 
 using cgp::mesh_drawable;
 
@@ -86,6 +87,19 @@ struct scene_structure : cgp::scene_inputs_generic {
 	std::vector<cgp::vec3> castle_position;
 	std::vector<cgp::vec3> tree_position;
 	std::vector<float> random_rotation;
+	lakeframebuffer lake0;
+	struct rock_instance { cgp::vec3 pos; cgp::vec3 scale; float rotation; };
+	std::vector<rock_instance> rock_instances;
+	mesh_drawable rock;
+
+	day_night_cycle cycle;
+	mesh_drawable sun_sphere;
+	mesh_drawable aurora_drawable;
+	bool was_day = true;
+
+	void rock_display();
+	void aurora_display();
+	void load_skybox(bool day);
 	void castle_display(int nombre_tours);
 	void tree_display();
 	void lake_display();

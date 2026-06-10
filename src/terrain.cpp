@@ -1,7 +1,12 @@
 #include "terrain.hpp"
+#include <algorithm>
 
 using namespace cgp;
 
+static float smooth_t(float a, float b, float x) {
+    float t = clamp((x - a) / (b - a), 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
 
 float terrain_structure::to_world(float u) const{
     return (u - 0.5f) * length;
@@ -14,33 +19,49 @@ float terrain_structure::to_normalized(float x) const
 
 float terrain_structure::evaluate_height(float x, float y) const
 {
+    float mountain = mountain_height(x, y);
+
     float scale = 10.f;
-    x/=scale;
-    y/=scale;
+    x /= scale;
+    y /= scale;
 
-    float max = 60.0f * noise_perlin(vec2(0.1f * x + 400.f, 0.1f * y + 400.f) * 0.02f, 3, 0.8f, 2.0f) - 95.0f + 10.0f * noise_perlin(vec2(0.7f * x + 400.f, 0.7f * y + 400.f) * 0.02f, 3, 0.8f, 2.0f);
-    float min = 30.0f * noise_perlin(vec2(0.2f*x +1000.f, 0.2f * y + 1000.f) * 0.02f, 5, 0.6f, 2.0f) - 100.0f;
-    float h = 40.0f * noise_perlin(vec2(x * 0.5f + 1400.f, y * 0.5f + 1700.f) * 0.02f, 4, 0.7f, 2.0f) - 85.0f;
+    float max_h = 60.0f * noise_perlin(vec2(0.1f * x + 400.f, 0.1f * y + 400.f) * 0.02f, 3, 0.8f, 2.0f)
+                  - 95.0f
+                  + 10.0f * noise_perlin(vec2(0.7f * x + 400.f, 0.7f * y + 400.f) * 0.02f, 3, 0.8f, 2.0f);
+    float min_h = 30.0f * noise_perlin(vec2(0.2f * x + 1000.f, 0.2f * y + 1000.f) * 0.02f, 5, 0.6f, 2.0f)
+                  - 100.0f;
+    float h = 40.0f * noise_perlin(vec2(x * 0.5f + 1400.f, y * 0.5f + 1700.f) * 0.02f, 4, 0.7f, 2.0f)
+              - 85.0f;
 
-    //return max - 120.0f;
-    if (h > max) return max;
-    else if (h < min) return min;
-    else return h;
-    
-    //return max * interpol + min * (2.0f-interpol) ;
-
+    float base = (h > max_h) ? max_h : (h < min_h ? min_h : h);
+    return base + mountain;
 }
 
 float terrain_structure::evaluate_height_normalized(float u, float v) const {
     return evaluate_height(to_world(u), to_world(v));
 }
 
+float terrain_structure::mountain_height(float x, float y) const
+{
+    // Single Gaussian peak centered at (600, 0) in world space
+    float dx = (x - 600.0f) / 200.0f;
+    float dy = y / 300.0f;
+    float gauss = std::exp(-(dx * dx + dy * dy));
+
+    // Surface detail noise on top of the peak shape
+    float xs = x / 10.0f;
+    float ys = y / 10.0f;
+    float detail = noise_perlin(vec2(xs * 0.05f + 12.f, ys * 0.05f + 8.f), 3, 0.5f, 2.0f);
+
+    return gauss * (220.0f + 60.0f * detail);
+}
+
 std::vector<cgp::vec3> terrain_structure::generate_castle_position(int N_positions) const {
     std::vector<vec3> v;
     v.resize(N_positions);
     for (int i = 0; i < N_positions; i++) {
-        float x = (rand_uniform() - 0.5f) * 1.0f;
-        float y = (rand_uniform() - 0.5f) * 1.0f;
+        float x = (rand_uniform() - 0.5f) * 500.0f;
+        float y = (rand_uniform() - 0.5f) * 500.0f;
         v[i] = vec3(x, y, 0.0f);
     }
     return v;
@@ -51,8 +72,8 @@ std::vector<cgp::vec3> terrain_structure::generate_tree_position(int N_positions
     int n = castle.size();
     v.resize(N_positions);
     for (int i = 0; i < N_positions; i++) {
-        float x =  (rand_uniform() - 0.5f) * 3000.0f;
-        float y =  (rand_uniform() - 0.5f) * 3000.0f;
+        float x =  (rand_uniform() - 0.5f) * (length - 200.0f);
+        float y =  (rand_uniform() - 0.5f) * (length - 200.0f);
         bool a = true;
         int j = 0;
         vec3 b = vec3(x, y, 0.0f);
@@ -71,6 +92,17 @@ std::vector<float> terrain_structure::generate_random_rotation(int N) const {
     v.resize(N);
     for (int i = 0; i < N; i++) {
         v[i] = rand_uniform() * 2 * Pi;
+    }
+    return v;
+}
+
+std::vector<cgp::vec3> terrain_structure::generate_rock_position(int N_positions) const {
+    std::vector<vec3> v;
+    v.resize(N_positions);
+    for (int i = 0; i < N_positions; i++) {
+        float x = (rand_uniform() - 0.5f) * 3000.0f;
+        float y = (rand_uniform() - 0.5f) * 3000.0f;
+        v[i] = vec3(x, y, 0.0f);
     }
     return v;
 }
