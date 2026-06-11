@@ -28,8 +28,9 @@ layout(location=0) out vec4 FragColor;
 // Uniform values that must be send from the C++ code
 // ***************************************************** //
 
-uniform sampler2D image_texture;   // Texture image identifiant
-uniform sampler2D snow; // ce sera la texture de la neige
+uniform sampler2D image_texture;   // rocky texture near mountain
+uniform sampler2D snow;
+uniform sampler2D rock_terrain;    // flat terrain texture away from mountain
 
 
 uniform mat4 view;       // View matrix (rigid transform) of the camera - to compute the camera position
@@ -64,6 +65,7 @@ struct material_structure
 }; 
 
 uniform material_structure material;
+uniform float light_intensity; // [0,1] sun brightness: 0=night, 1=noon
 
 //function to blend textures
 vec4 blendTextures(sampler2D t1, sampler2D t2, vec2 uv, float h, float edge, float range) {
@@ -123,13 +125,20 @@ void main()
 		color_image_texture=vec4(1.0,1.0,1.0,1.0);
 	}
 
-	vec4 color_image_texture_2 = texture(snow,uv_image);
+	// Blend base texture: rock_terrain (flat) → image_texture (rocky) near mountain at x=600
+	float mountain_dist = abs(fragment.position.x - 600.0);
+	float mountain_blend = smoothstep(150.0, 400.0, mountain_dist); // 0=near, 1=far
+	vec4 base_tex = mix(texture(image_texture, uv_image), texture(rock_terrain, uv_image), mountain_blend);
+
 	float height = fragment.position[2];
-		if (height < -45.0f) color_image_texture = texture(image_texture, uv_image);
-		else {
-			if (height < -10.0f) color_image_texture = blendTextures (image_texture , snow , 4.0f * fragment.uv , height , -30.0f ,15.0f);
-			else color_image_texture = texture(snow , uv_image);
-		}
+	if (height < -45.0) {
+		color_image_texture = base_tex;
+	} else if (height < -10.0) {
+		float t = smoothstep(-45.0, -10.0, height);
+		color_image_texture = mix(base_tex, texture(snow, uv_image), t);
+	} else {
+		color_image_texture = texture(snow, uv_image);
+	}
 	/*
 	if (material.texture_settings.use_supplementary_texture == false){
 		color_image_texture = texture(image_texture, uv_image);
@@ -147,7 +156,10 @@ void main()
 	float Kd = material.phong.diffuse;
 	float Ks = material.phong.specular;
 	vec3 color_shading = (Ka + Kd * diffuse_component) * color_object + Ks * specular_component * vec3(1.0, 1.0, 1.0);
-	
+
+	// Scale brightness by sun intensity (night=0.08, noon=1.0)
+	color_shading *= mix(0.08, 1.0, light_intensity);
+
 	// Output color, with the alpha component
 	FragColor = vec4(color_shading, material.alpha * color_image_texture.a);
 }

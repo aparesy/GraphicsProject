@@ -100,8 +100,8 @@ std::vector<cgp::vec3> terrain_structure::generate_rock_position(int N_positions
     std::vector<vec3> v;
     v.resize(N_positions);
     for (int i = 0; i < N_positions; i++) {
-        float x = (rand_uniform() - 0.5f) * 3000.0f;
-        float y = (rand_uniform() - 0.5f) * 3000.0f;
+        float x = (rand_uniform() - 0.5f) * (length - 200.0f);
+        float y = (rand_uniform() - 0.5f) * (length - 200.0f);
         v[i] = vec3(x, y, 0.0f);
     }
     return v;

@@ -48,6 +48,10 @@ void scene_structure::initialize()
 	// ***************************************** //
 	castle_position = terrain_data.generate_castle_position(1);
 	tree_position = terrain_data.generate_tree_position(600, castle_position);
+	// Exclude trees inside the lake bounds
+	for (auto& p : tree_position)
+		if (std::abs(p.x - 70.0f) < 200.0f && std::abs(p.y + 400.0f) < 200.0f)
+			p.z = 1.0f;
 	random_rotation = terrain_data.generate_random_rotation(nombre_rotations);
 
 	gui.display_frame = true;
@@ -59,6 +63,7 @@ void scene_structure::initialize()
 	terrain.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/rocks.jpg", GL_REPEAT, GL_REPEAT);
 	terrain.supplementary_texture["snow"].load_and_initialize_texture_2d_on_gpu(project::path + "assets/snow.jpg", GL_MIRRORED_REPEAT,
 		GL_MIRRORED_REPEAT);
+	terrain.supplementary_texture["rock_terrain"].load_and_initialize_texture_2d_on_gpu(project::path + "assets/rock_terrain.jpg", GL_REPEAT, GL_REPEAT);
 	terrain.material.phong  = { 0.4f, 0.6f, 0, 1 };
 
 	lake_height = -45.0f;
@@ -67,6 +72,13 @@ void scene_structure::initialize()
 	lake.model.scaling = 100.0f;
 
 	lake0.initialize(vec3(70.0f, -400.0f, -45.0f));
+	{
+		opengl_shader_structure lake_shader;
+		lake_shader.load(project::path + "shaders/mesh_lake/mesh_lake.vert.glsl",
+		                 project::path + "shaders/mesh_lake/mesh_lake.frag.glsl");
+		lake0.set_lakeshader(lake_shader);
+	}
+	lake0.lake.material.alpha = 0.5f;
 
 
 	tree.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/palm_tree/palm_tree.obj"));
@@ -284,11 +296,11 @@ void scene_structure::lake_store() {
 	auto store = environment.camera_view;
 	//set camera at the opposite of the lake
 	
-	vec3 tr = -vec3(0.0f, 0.0f, -2 * (camera_control.camera_model.position().z - lake_height));
+	vec3 tr = -vec3(0.0f, 0.0f, -2 * (player_camera.camera_model.position().z - lake_height));
 	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f , 0.0f ,- lake_height)) ;
 	environment.camera_view = environment.camera_view * mat4::build_diagonal(1.0f, 1.0f, -1.0f, 1.0f);
 	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f, 0.0f, lake_height));
-	environment.light = camera_control.camera_model.position() + tr;
+	environment.light = player_camera.camera_model.position() + tr;
 	/*environment.camera_view = player_camera.camera_model.matrix_view();
 	environment.light = player_camera.camera_model.position();*/
 	
@@ -310,6 +322,8 @@ void scene_structure::lake_store() {
 }
 
 void scene_structure::lake_display() {
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	lake0.draw_pass_2(environment);
 	lake0.end_pass_2();
 }
@@ -338,6 +352,8 @@ void scene_structure::display_frame()
 	//environment.camera_view = camera_control.camera_model.matrix_view();
 	environment.camera_view = player_camera.camera_model.matrix_view();
 	environment.light = cycle.is_day() ? cycle.sun_direction() * 800.0f : vec3(0, 0, 500);
+	// Sun intensity drives global scene brightness [0=night, 1=noon]
+	environment.uniform_generic.uniform_float["light_intensity"] = cycle.is_day() ? cycle.sun_intensity() : 0.0f;
 	
 
 	// Draw the 3D reference frame axes if enabled
@@ -366,7 +382,9 @@ void scene_structure::display_frame()
 
 	// Sun sphere visible during the day
 	if (cycle.is_day()) {
-		sun_sphere.model.translation = cycle.sun_direction() * 800.0f;
+		vec3 sun_pos = cycle.sun_direction() * 800.0f;
+		sun_pos.z = std::max(sun_pos.z, 60.0f); // keep sun above terrain
+		sun_sphere.model.translation = sun_pos;
 		draw(sun_sphere, environment);
 	}
 
