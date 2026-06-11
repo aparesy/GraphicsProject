@@ -205,13 +205,32 @@ void scene_structure::initialize()
 	moon2.material.phong = {1.0f, 0.0f, 0.0f, 1.0f};
 	moon2.model.scaling = 30.0f;
 
-	// Aurora: large vertical quad at x=900, y in [-1000,1000], z in [100,500]
+	// Aurora borealis
 	aurora_drawable.initialize_data_on_gpu(mesh_primitive_quadrangle(
 		{900, -1000,   0}, {900,  1000,   0},
 		{900,  1000, 500}, {900, -1000, 500}));
 	aurora_drawable.shader.load(
 		project::path + "shaders/aurora/aurora.vert.glsl",
 		project::path + "shaders/aurora/aurora.frag.glsl");
+
+	// Dragon — four separate mesh parts, vertex-colored, no texture
+	{
+		std::string dp  = project::path + "assets/dragon/";
+		std::string tp  = dp + "textures/";
+		auto load_part = [&](mesh_drawable& d, std::string const& obj, std::string const& tex) {
+			d.initialize_data_on_gpu(mesh_load_file_obj(dp + obj + ".obj"));
+			d.texture.load_and_initialize_texture_2d_on_gpu(tp + tex + "_baseColor.jpeg");
+			d.material.color = {1.0f, 1.0f, 1.0f};
+			d.material.phong = {0.3f, 0.7f, 0.15f, 48.0f};
+		};
+		load_part(dragon_body,       "body",          "material0");
+		load_part(dragon_wings,      "wings",         "material01");
+		load_part(dragon_wingbone_l, "wingboneL",     "material0");
+		load_part(dragon_wingbone_r, "wingboneLRobj", "material0");
+		dragon_wings.shader.load(
+			project::path + "shaders/dragon/dragon_wings.vert.glsl",
+			project::path + "shaders/mesh/mesh.frag.glsl");
+	}
 
 	// Cloud layers over mountain peak (600, 0), peak ~z=220-280
 	struct cloud_def { float cx,cy,z,sx,sy,alpha; };
@@ -347,7 +366,6 @@ void scene_structure::rock_display() {
 void scene_structure::aurora_display() {
 	uniform_generic_structure aurora_uniforms;
 	aurora_uniforms.uniform_float["aurora_time"] = timer.t * 0.15f;
-
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE); // additive blending for light emission
 	glDepthMask(GL_FALSE);
@@ -550,6 +568,49 @@ void scene_structure::display_frame()
 	castle_display();
 	tree_display();
 	rock_display();
+
+	// Dragon — elliptical orbit around the mountain peak (600, 0)
+	{
+		// Pi offset → starts at x≈230 (near side, visible from spawn)
+		// Non-uniform speed: slower on the near side so the dragon lingers in front
+		float raw   = timer.t * 0.038f + Pi;
+		float angle = raw + 0.42f * std::sin(raw);
+		float a = 370.0f, b = 270.0f;
+
+		vec3 pos = {
+			600.0f + a * std::cos(angle),
+			         b * std::sin(angle),
+			155.0f + 14.0f * std::sin(timer.t * 0.21f)
+		};
+
+		// Body orientation: pure Z-axis yaw; +Pi because mesh head faces -X in model space
+		vec3 fwd = normalize(vec3(-a * std::sin(angle), b * std::cos(angle), 0.0f));
+		rotation_transform body_rot = rotation_transform::from_axis_angle({0,0,1}, std::atan2(fwd.y, fwd.x) + Pi);
+
+		float flap = 0.22f * std::sin(timer.t * 2.6f);
+		rotation_transform flap_pos = rotation_transform::from_axis_angle({1,0,0},  flap);
+		rotation_transform flap_neg = rotation_transform::from_axis_angle({1,0,0}, -flap);
+
+		auto set_and_draw = [&](mesh_drawable& d, rotation_transform const& rot, float scale = 35.0f) {
+			d.model.translation = pos;
+			d.model.scaling     = scale;
+			d.model.rotation    = rot;
+			draw(d, environment);
+		};
+		set_and_draw(dragon_body,       body_rot, 38.0f);
+		set_and_draw(dragon_wingbone_l, body_rot * flap_pos);
+		set_and_draw(dragon_wingbone_r, body_rot * flap_neg);
+
+		// Wings membrane: tent deformation via custom vertex shader lifts both ±Y tips together
+		dragon_wings.model.translation = pos;
+		dragon_wings.model.scaling     = 35.0f;
+		dragon_wings.model.rotation    = body_rot;
+		{
+			uniform_generic_structure wu;
+			wu.uniform_float["wing_flap"] = flap;
+			draw(dragon_wings, environment, 1, false, wu);
+		}
+	}
 
 	// Mountain clouds
 	{

@@ -112,6 +112,11 @@ struct scene_structure : cgp::scene_inputs_generic {
 	float sky_rotation_angle = 0.0f;
 	float fog_density = 0.001f;
 
+	mesh_drawable dragon_body;
+	mesh_drawable dragon_wings;
+	mesh_drawable dragon_wingbone_l;
+	mesh_drawable dragon_wingbone_r;
+
 	void rock_display();
 	void aurora_display();
 	void load_skybox(bool day);
