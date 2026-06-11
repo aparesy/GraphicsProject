@@ -18,6 +18,8 @@ class object{
         object() : x(0), y(0), z(0), vx(0), vy(0), vz(0), g(0) {}
 };
 
+// There were plans to support a larger variety of entities
+
 class player_object : public object{
 
 };

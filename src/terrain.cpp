@@ -80,7 +80,7 @@ std::vector<cgp::vec3> terrain_structure::generate_castle_position(int N_positio
     return result;
 }
 
-std::vector<cgp::vec3> terrain_structure::generate_tree_position(int N_positions, std::vector<cgp::vec3> excluded_centers, float exclusion_radius) const {
+std::vector<cgp::vec3> terrain_structure::generate_tree_position(int N_positions, std::vector<cgp::vec3> const& excluded_centers, float exclusion_radius) const {
     std::vector<vec3> v;
     int n = (int)excluded_centers.size();
     v.resize(N_positions);

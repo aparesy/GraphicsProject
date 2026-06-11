@@ -4,8 +4,6 @@
 using namespace cgp;
 
 
-
-
 int nombre_rotations = 20;
 // Main initialization function called once at program startup
 // Sets up the camera, 3D scene elements, and the image animation system
@@ -37,7 +35,7 @@ void scene_structure::initialize()
 		{1.f,0.f,100.f},
 		{0.f,0.f,1.f}
 	);
-	player_camera.translation_speed=5;
+	player_camera.translation_speed=15;
 
 	// General information
 	display_info();
@@ -162,6 +160,8 @@ void scene_structure::initialize()
 		rock_instances.push_back(ri);
 	}
 
+	on_floor = false;
+
 	//wall.model.rotation.from_axis_angle(vec3(1.0f , 1.0f , 1.0f),90.0f);
 
 	// replace day with night if you want
@@ -176,11 +176,34 @@ void scene_structure::initialize()
 	skybox.initialize_data_on_gpu();
 	skybox.texture.initialize_cubemap_on_gpu(sky_right, sky_left, sky_front, sky_back, sky_bottom, sky_top);
 
-	// Sun sphere (emissive: ambient=1, no diffuse/specular)
-	sun_sphere.initialize_data_on_gpu(mesh_primitive_sphere(1.0f));
-	sun_sphere.material.color = {1.0f, 0.95f, 0.7f};
+	// Sun billboard (gradient shader, faces camera each frame)
+	sun_sphere.initialize_data_on_gpu(mesh_primitive_quadrangle(
+		{-0.5f,-0.5f,0.0f},{0.5f,-0.5f,0.0f},{0.5f,0.5f,0.0f},{-0.5f,0.5f,0.0f}));
+	sun_sphere.shader.load(project::path + "shaders/sun/sun.vert.glsl",
+	                       project::path + "shaders/sun/sun.frag.glsl");
 	sun_sphere.material.phong = {1.0f, 0.0f, 0.0f, 1.0f};
-	sun_sphere.model.scaling = 30.0f;
+	sun_sphere.model.scaling = 120.0f;
+
+	// Moon billboards — circular disc via custom shader, no sphere seam
+	moon1.initialize_data_on_gpu(mesh_primitive_quadrangle(
+		{-0.5f,-0.5f,0.0f},{0.5f,-0.5f,0.0f},{0.5f,0.5f,0.0f},{-0.5f,0.5f,0.0f}));
+	moon1.shader.load(project::path + "shaders/moon/moon.vert.glsl",
+	                  project::path + "shaders/moon/moon.frag.glsl");
+	moon1.texture.load_and_initialize_texture_2d_on_gpu(
+		project::path + "assets/moon.png", GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
+	moon1.material.color = {1.0f, 0.90f, 0.82f};
+	moon1.material.phong = {1.0f, 0.0f, 0.0f, 1.0f};
+	moon1.model.scaling = 80.0f;
+
+	moon2.initialize_data_on_gpu(mesh_primitive_quadrangle(
+		{-0.5f,-0.5f,0.0f},{0.5f,-0.5f,0.0f},{0.5f,0.5f,0.0f},{-0.5f,0.5f,0.0f}));
+	moon2.shader.load(project::path + "shaders/moon/moon.vert.glsl",
+	                  project::path + "shaders/moon/moon.frag.glsl");
+	moon2.texture.load_and_initialize_texture_2d_on_gpu(
+		project::path + "assets/moon.png", GL_CLAMP_TO_EDGE, GL_CLAMP_TO_EDGE);
+	moon2.material.color = {1.0f, 0.97f, 0.85f};
+	moon2.material.phong = {1.0f, 0.0f, 0.0f, 1.0f};
+	moon2.model.scaling = 30.0f;
 
 	// Aurora: large vertical quad at x=900, y in [-1000,1000], z in [100,500]
 	aurora_drawable.initialize_data_on_gpu(mesh_primitive_quadrangle(
@@ -199,51 +222,71 @@ void scene_structure::initialize()
 void scene_structure::castle_display() {
 	int rot_idx = 0;
 	for (auto const& c : castles) {
-		// Central keep (tallest tower)
-		tower0.model.translation = c.center;
+		// Central keep — ground it at actual terrain height
+		float center_z = terrain_data.evaluate_height(c.center.x, c.center.y);
 		tower0.model.scaling = 6.0f;
+		tower0.model.scaling_xyz = {1.0f, 1.0f, 1.0f};
+		tower0.model.translation = {c.center.x, c.center.y, center_z};
 		draw(tower0, environment);
 		roof0.model.set_rotation(rotation_axis_angle(vec3(0,0,1), random_rotation[rot_idx++ % nombre_rotations]));
 		roof0.model.scaling = 1.05f; roof2.model.scaling = 1.0f; roof1.model.scaling = 1.0f;
-		roof0.model.translation = c.center + vec3(0, 0, 45.0f);
-		roof2.model.translation = c.center + vec3(0, 0, 45.0f);
-		roof1.model.translation = c.center + vec3(0, 0, 45.0f);
+		roof0.model.translation = {c.center.x, c.center.y, center_z + 45.0f};
+		roof2.model.translation = {c.center.x, c.center.y, center_z + 45.0f};
+		roof1.model.translation = {c.center.x, c.center.y, center_z + 45.0f};
 		draw(roof0, environment); draw(roof2, environment); draw(roof1, environment);
 
 		int n = (int)c.verts.size();
-		for (int i = 0; i < n; i++) {
-			// Vertex A (current)
-			float angle_a = c.verts[i] * 2.0f * Pi / c.sides;
-			float ax = c.center.x + c.radius * std::cos(angle_a);
-			float ay = c.center.y + c.radius * std::sin(angle_a);
-			float az = terrain_data.evaluate_height(ax, ay);
 
-			// Corner tower at A
+		// Pre-compute terrain heights for all vertices
+		std::vector<float> vx(n), vy(n), vz(n);
+		for (int i = 0; i < n; i++) {
+			float angle = c.verts[i] * 2.0f * Pi / c.sides;
+			vx[i] = c.center.x + c.radius * std::cos(angle);
+			vy[i] = c.center.y + c.radius * std::sin(angle);
+			vz[i] = terrain_data.evaluate_height(vx[i], vy[i]);
+		}
+
+		// Compute each tower's needed top: reach the highest adjacent terrain + 20 (at least az+28)
+		std::vector<float> tower_tops(n);
+		for (int i = 0; i < n; i++) {
+			int prev = (i - 1 + n) % n, next = (i + 1) % n;
+			float needed = std::max(vz[i], std::max(vz[prev], vz[next])) + 20.0f;
+			tower_tops[i] = std::max(needed, vz[i] + 28.0f);
+		}
+
+		for (int i = 0; i < n; i++) {
+			float ax = vx[i], ay = vy[i], az = vz[i];
+			float th = tower_tops[i] - az; // world-space tower height
+
+			// Corner tower: radius=4, height stretched to reach adjacent wall top
 			tower0.model.translation = {ax, ay, az};
-			tower0.model.scaling = 4.0f;
+			tower0.model.scaling = 1.0f;
+			tower0.model.scaling_xyz = {4.0f, 4.0f, th / 7.0f};
 			draw(tower0, environment);
 			roof0.model.set_rotation(rotation_axis_angle(vec3(0,0,1), random_rotation[rot_idx++ % nombre_rotations]));
 			roof0.model.scaling = 0.78f; roof2.model.scaling = 0.75f; roof1.model.scaling = 0.75f;
-			roof0.model.translation = {ax, ay, az + 31.0f};
-			roof2.model.translation = {ax, ay, az + 31.0f};
-			roof1.model.translation = {ax, ay, az + 31.0f};
+			roof0.model.translation = {ax, ay, tower_tops[i] + 3.0f};
+			roof2.model.translation = {ax, ay, tower_tops[i] + 3.0f};
+			roof1.model.translation = {ax, ay, tower_tops[i] + 3.0f};
 			draw(roof0, environment); draw(roof2, environment); draw(roof1, environment);
 
 			// Wall A -> B (next active vertex)
-			float angle_b = c.verts[(i + 1) % n] * 2.0f * Pi / c.sides;
-			float bx = c.center.x + c.radius * std::cos(angle_b);
-			float by = c.center.y + c.radius * std::sin(angle_b);
-			float bz = terrain_data.evaluate_height(bx, by);
+			int j = (i + 1) % n;
+			float bx = vx[j], by = vy[j], bz = vz[j];
 
-			float wall_len   = std::sqrt((bx-ax)*(bx-ax) + (by-ay)*(by-ay));
-			float wall_angle = std::atan2(by - ay, bx - ax);
-			float wall_base  = std::max(az, bz) - 10.0f;
+			float wall_len    = std::sqrt((bx-ax)*(bx-ax) + (by-ay)*(by-ay));
+			float wall_angle  = std::atan2(by - ay, bx - ax);
+			float wall_bottom = std::min(az, bz) - 10.0f;  // grounded at the lower endpoint
+			float wall_height = std::max(az, bz) + 20.0f - wall_bottom;
 
 			// scaling_xyz is applied post-rotation (world axes), so Y must equal X
-			// to correctly scale the wall along the rotated direction
-			wall.model.scaling_xyz = {wall_len, wall_len, 30.0f};
+			wall.model.scaling_xyz = {wall_len, wall_len, wall_height};
 			wall.model.set_rotation(rotation_axis_angle(vec3(0,0,1), wall_angle));
-			wall.model.translation  = {ax, ay, wall_base};
+			wall.model.translation  = {ax, ay, wall_bottom};
+			// Tile bricks by wall dimensions; GL_REPEAT already set on the texture
+			float u_tile = wall_len   / 30.0f;
+			float v_tile = wall_height / 30.0f;
+			wall.vbo_uv.update(numarray<vec2>{{0,0},{u_tile,0},{u_tile,v_tile},{0,v_tile}});
 			draw(wall, environment);
 		}
 	}
@@ -284,7 +327,7 @@ void scene_structure::rock_display() {
 
 void scene_structure::aurora_display() {
 	uniform_generic_structure aurora_uniforms;
-	aurora_uniforms.uniform_float["aurora_time"] = cycle.time * 2.0f * Pi;
+	aurora_uniforms.uniform_float["aurora_time"] = timer.t * 0.15f;
 
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE); // additive blending for light emission
@@ -343,22 +386,40 @@ void scene_structure::lake_display() {
 	lake0.draw_pass_2(environment);
 	lake0.end_pass_2();
 }
+
+void scene_structure::jump() {
+	cam_zspeed = 1.5f;
+}
+
+
+
 // This function is called permanently at every new frame
 // Note that you should avoid having costly computation and large allocation defined there. This function is mostly used to call the draw() functions on pre-existing data.
 void scene_structure::display_frame()
 {
 	auto apply_gravity = [&](float g, float epsilon){
 		auto curpos = player_camera.camera_model.position();
-		float terrain_height = terrain_data.evaluate_height(curpos.x, curpos.y);
-		if (curpos.z > terrain_height + epsilon/2.f){
-			player_camera.camera_model.position_camera.z -= g;
+		float floor_z = terrain_data.evaluate_height(curpos.x, curpos.y) + epsilon / 2.f;
+		cam_zspeed -= g;
+		float new_z = curpos.z + cam_zspeed;
+		if (new_z <= floor_z) {
+			player_camera.camera_model.position_camera.z = floor_z;
+			on_floor = true;
+			cam_zspeed = 0.f;
+		} else {
+			player_camera.camera_model.position_camera.z = new_z;
+			on_floor = false;
 		}
-		if (curpos.z < terrain_height + epsilon/2.f){
-			player_camera.camera_model.position_camera.z = terrain_height + epsilon/2.f;
-		}
-		return;
 	};
-	apply_gravity(0.f, 10.f);
+	// Per-mode speed and physics
+	player_camera.translation_speed = creative_mode ? 80.0f : 8.0f;
+	if (!creative_mode) {
+		apply_gravity(0.15f, 10.f);
+	} else {
+		cam_zspeed = 0.0f; // no carried velocity in creative
+	}
+
+	glfwPollEvents();
 
 	
 
@@ -370,6 +431,7 @@ void scene_structure::display_frame()
 	environment.light = cycle.is_day() ? cycle.sun_direction() * 800.0f : vec3(0, 0, 500);
 	// Sun intensity drives global scene brightness [0=night, 1=noon]
 	environment.uniform_generic.uniform_float["light_intensity"] = cycle.is_day() ? cycle.sun_intensity() : 0.0f;
+	environment.uniform_generic.uniform_float["fog_density"] = fog_density;
 	
 
 	// Draw the 3D reference frame axes if enabled
@@ -387,8 +449,18 @@ void scene_structure::display_frame()
 		was_day = now_day;
 	}
 
+	// Darken day skybox gradually as sun intensity drops (night skybox is already dark)
+	{
+		float li = environment.uniform_generic.uniform_float["light_intensity"];
+		skybox.alpha_color_blending = was_day ? (1.0f - li) * 0.55f : 0.0f;
+		skybox.color_blending = {0.01f, 0.01f, 0.05f};
+	}
+	// Slow Z rotation, twice as fast at night — accumulate so speed change is seamless
+	sky_rotation_angle += dt * (cycle.is_day() ? 0.003f : 0.006f);
+	skybox.skybox_rotation = rotation_transform::from_axis_angle({0,0,1}, sky_rotation_angle).matrix();
+
 	lake_store();
-	
+
 
 	glDepthMask(GL_FALSE); // disable depth-buffer writing
 	draw(skybox, environment);
@@ -396,13 +468,63 @@ void scene_structure::display_frame()
 	
 	lake_display();
 
-	// Sun sphere visible during the day
-	if (cycle.is_day()) {
+	// Celestial bodies are self-lit — pin light_intensity=1 so they aren't dimmed at night
+	environment.uniform_generic.uniform_float["light_intensity"] = 1.0f;
+
+	// Camera position needed for billboard orientation
+	vec3 cam_pos = player_camera.camera_model.position();
+
+	// Sun: gradient billboard facing camera
+	{
 		vec3 sun_pos = cycle.sun_direction() * 800.0f;
-		sun_pos.z = std::max(sun_pos.z, 60.0f); // keep sun above terrain
 		sun_sphere.model.translation = sun_pos;
-		draw(sun_sphere, environment);
+		sun_sphere.model.set_rotation(rotation_transform::from_vector_transform(
+			{0.0f,0.0f,1.0f}, normalize(cam_pos - sun_pos)));
+		uniform_generic_structure sun_uniforms;
+		sun_uniforms.uniform_float["sun_elevation"] = cycle.sun_intensity();
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+		glDepthMask(GL_FALSE);
+		draw(sun_sphere, environment, 1, false, sun_uniforms);
+		glDepthMask(GL_TRUE);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		glDisable(GL_BLEND);
 	}
+
+	// Moons: fade out at dawn, fade in at dusk
+	{
+		auto sm = [](float e0, float e1, float x) {
+			float t = std::max(0.0f, std::min(1.0f, (x - e0) / (e1 - e0)));
+			return t * t * (3.0f - 2.0f * t);
+		};
+		float t = cycle.time;
+		float moon_alpha = std::max(1.0f - sm(0.18f, 0.25f, t), sm(0.75f, 0.82f, t));
+
+		if (moon_alpha > 0.01f) {
+			float base = 2.0f * Pi * (t - 0.25f) + Pi;
+			vec3 moon1_pos = normalize(vec3{1.0f, std::cos(base),        std::sin(base)})        * 750.0f;
+			vec3 moon2_pos = normalize(vec3{0.7f, std::cos(base + 0.9f), std::sin(base + 0.9f)}) * 680.0f;
+			// Fade via color scale; saturated tints so the moon isn't just white
+			moon1.material.color = vec3{1.0f, 0.65f, 0.40f} * moon_alpha; // Masser: warm reddish-orange
+			moon2.material.color = vec3{1.0f, 0.95f, 0.50f} * moon_alpha; // Secunda: yellow
+			moon1.model.translation = moon1_pos;
+			moon2.model.translation = moon2_pos;
+			moon1.model.set_rotation(rotation_transform::from_vector_transform(
+				{0.0f,0.0f,1.0f}, normalize(cam_pos - moon1_pos)));
+			moon2.model.set_rotation(rotation_transform::from_vector_transform(
+				{0.0f,0.0f,1.0f}, normalize(cam_pos - moon2_pos)));
+			glEnable(GL_BLEND);
+			glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+			glDepthMask(GL_FALSE);
+			draw(moon1, environment);
+			draw(moon2, environment);
+			glDepthMask(GL_TRUE);
+			glDisable(GL_BLEND);
+		}
+	}
+
+	// Restore scene light_intensity for terrain/objects
+	environment.uniform_generic.uniform_float["light_intensity"] = cycle.is_day() ? cycle.sun_intensity() : 0.0f;
 
 	// Draw all the shapes
 	draw(terrain, environment);
@@ -431,15 +553,22 @@ void scene_structure::display_frame()
 		draw_wireframe(cube2, environment);
 	}
 
-
 }
 
 
 void scene_structure::display_gui()
 {
+	if (ImGui::Button(creative_mode ? "Mode: Creative" : "Mode: Normal"))
+		creative_mode = !creative_mode;
 	ImGui::Checkbox("Frame", &gui.display_frame);
 	ImGui::Checkbox("Wireframe", &gui.display_wireframe);
-	ImGui::SliderFloat("Time of day", &cycle.time, 0.0f, 1.0f);
+	char tod_fmt[8];
+	snprintf(tod_fmt, sizeof(tod_fmt), "%02d:%02d",
+	         (int)(cycle.time * 24.0f) % 24,
+	         (int)(cycle.time * 1440.0f) % 60);
+	ImGui::SliderFloat("Time", &cycle.time, 0.0f, 1.0f, tod_fmt);
+	ImGui::SliderFloat("Time speed", &cycle.speed, 0.0f, 5.0f);
+	ImGui::SliderFloat("Fog", &fog_density, 0.0f, 0.005f, "%.4f");
 }
 
 
@@ -466,7 +595,8 @@ void scene_structure::idle_frame()
 {
 	camera_control.idle_frame();
 	player_camera.idle_frame();
-	
+	if (!creative_mode && on_floor && glfwGetKey(window.glfw_window, GLFW_KEY_SPACE) == GLFW_PRESS)
+		jump();
 }
 
 void scene_structure::display_info()

@@ -19,7 +19,7 @@ struct terrain_structure {
 	float evaluate_height_normalized(float u, float v) const;
 
 	std::vector<cgp::vec3> generate_castle_position(int N_positions) const;
-	std::vector<cgp::vec3> generate_tree_position(int N_positions, std::vector<cgp::vec3> excluded_centers, float exclusion_radius = 200.0f) const;
+	std::vector<cgp::vec3> generate_tree_position(int N_positions, std::vector<cgp::vec3> const& excluded_centers, float exclusion_radius = 200.0f) const;
 	std::vector<float> generate_random_rotation(int N_positions) const;
 	std::vector<cgp::vec3> generate_rock_position(int N_positions) const;
 	cgp::mesh create_mesh() const;

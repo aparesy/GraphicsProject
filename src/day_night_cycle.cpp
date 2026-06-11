@@ -4,7 +4,7 @@
 using namespace cgp;
 
 void day_night_cycle::update(float dt) {
-    time += dt / cycle_duration;
+    time += dt * speed / cycle_duration;
     if (time >= 1.0f) time -= 1.0f;
 }
 
@@ -12,11 +12,10 @@ bool day_night_cycle::is_day() const {
     return time > 0.2f && time < 0.8f;
 }
 
-// t in [0,1]: 0=dawn, 1=dusk. sin(pi*t) gives elevation (0 at horizon, 1 at noon).
+// Full 360° orbit so the sun sets naturally instead of snapping
 vec3 day_night_cycle::sun_direction() const {
-    if (!is_day()) return {0, 0, 0};
-    float t = (time - 0.25f) / 0.5f;
-    return normalize(vec3{1.0f, std::cos(Pi * t), std::sin(Pi * t)});
+    float angle = 2.0f * Pi * (time - 0.25f);
+    return normalize(vec3{1.0f, std::cos(angle), std::sin(angle)});
 }
 
 float day_night_cycle::sun_intensity() const {

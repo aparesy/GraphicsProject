@@ -64,6 +64,8 @@ struct material_structure
 }; 
 
 uniform material_structure material;
+uniform float light_intensity;
+uniform float fog_density;
 
 //function to blend textures
 vec4 blendTextures(sampler2D t1, sampler2D t2, vec2 uv, float h, float edge, float range) {
@@ -145,7 +147,14 @@ void main()
 	float Kd = material.phong.diffuse;
 	float Ks = material.phong.specular;
 	vec3 color_shading = (Ka + Kd * diffuse_component) * color_object + Ks * specular_component * vec3(1.0, 1.0, 1.0);
-	
+	color_shading *= mix(0.35, 1.0, light_intensity);
+
+	// Exponential distance fog
+	float fog_dist = length(camera_position - fragment.position);
+	float fog_factor = clamp(exp(-fog_density * fog_dist), 0.0, 1.0);
+	vec3 fog_color = mix(vec3(0.02, 0.03, 0.07), vec3(0.72, 0.80, 0.88), light_intensity);
+	color_shading = mix(fog_color, color_shading, fog_factor);
+
 	// Output color, with the alpha component
 	FragColor = vec4(color_shading, material.alpha * color_image_texture.a);
 }

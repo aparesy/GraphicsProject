@@ -64,6 +64,7 @@ struct material_structure
 }; 
 
 uniform material_structure material;
+uniform float light_intensity;
 
 //function to blend textures
 vec4 blendTextures(sampler2D t1, sampler2D t2, vec2 uv, float h, float edge, float range) {
@@ -141,7 +142,8 @@ void main()
 	float Kd = material.phong.diffuse;
 	float Ks = material.phong.specular;
 	vec3 color_shading = (Ka + Kd * diffuse_component) * color_object + Ks * specular_component * vec3(1.0, 1.0, 1.0);
-	
+	color_shading *= mix(0.35, 1.0, light_intensity);
+
 	// Output color, with the alpha component
 	FragColor = vec4(color_shading, material.alpha * color_image_texture.a);
 }

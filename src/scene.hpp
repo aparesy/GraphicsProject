@@ -67,6 +67,9 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable global_frame;          // The standard global frame
 
 	timer_basic timer;
+	bool on_floor;
+	float cam_zspeed;
+	bool creative_mode = false;
 
 	terrain_structure terrain_data;
 	mesh_drawable terrain;
@@ -81,6 +84,7 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable trunk;
 	mesh_drawable branches;
 	mesh_drawable foliage;
+	mesh_drawable lake;
 	lakeframebuffer lake0;
 	skybox_drawable skybox;
 	float lake_height;
@@ -100,8 +104,12 @@ struct scene_structure : cgp::scene_inputs_generic {
 
 	day_night_cycle cycle;
 	mesh_drawable sun_sphere;
+	mesh_drawable moon1;
+	mesh_drawable moon2;
 	mesh_drawable aurora_drawable;
 	bool was_day = true;
+	float sky_rotation_angle = 0.0f;
+	float fog_density = 0.001f;
 
 	void rock_display();
 	void aurora_display();
@@ -110,10 +118,12 @@ struct scene_structure : cgp::scene_inputs_generic {
 	void tree_display();
 	void lake_display();
 	void lake_store();
+	void draw_reflet();
 
 	// ****************************** //
 	// Callback functions
 	// ****************************** //
+	void jump();
 	void mouse_move_event();
 	void mouse_click_event();
 	void keyboard_event();

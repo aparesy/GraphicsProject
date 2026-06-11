@@ -1,6 +1,7 @@
 #include "objects.hpp"
 
 void object::simulate(float dx, float dy, terrain_structure& terrain){
+    // Simulate gravity for one tick
     x+=dx;
     y+=dy;
     z+=dt*vz;
