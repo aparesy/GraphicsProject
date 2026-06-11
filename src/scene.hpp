@@ -107,6 +107,7 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable moon1;
 	mesh_drawable moon2;
 	mesh_drawable aurora_drawable;
+	std::vector<cgp::mesh_drawable> clouds;
 	bool was_day = true;
 	float sky_rotation_angle = 0.0f;
 	float fog_density = 0.001f;

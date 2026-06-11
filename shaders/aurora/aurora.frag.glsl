@@ -39,7 +39,7 @@ void main() {
     curtain = curtain * 0.5 + 0.5;
 
     // Height fade using wavy coordinate (bottom and top edges)
-    float fade = smoothstep(0.0, 0.25, wavy_y) * smoothstep(1.0, 0.55, wavy_y);
+    float fade = smoothstep(0.0, 0.32, wavy_y) * smoothstep(1.0, 0.55, wavy_y);
     // Horizontal edge fade so the quad doesn't appear as a hard wall
     float edge_fade = smoothstep(0.0, 0.08, uv.x) * smoothstep(1.0, 0.92, uv.x);
 

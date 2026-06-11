@@ -148,7 +148,7 @@ void main()
 	// Exponential distance fog
 	float fog_dist = length(camera_position - fragment.position);
 	float fog_factor = clamp(exp(-fog_density * fog_dist), 0.0, 1.0);
-	vec3 fog_color = mix(vec3(0.02, 0.03, 0.07), vec3(0.72, 0.80, 0.88), light_intensity);
+	vec3 fog_color = mix(vec3(0.05, 0.07, 0.12), vec3(0.72, 0.80, 0.88), light_intensity);
 	color_shading = mix(fog_color, color_shading, fog_factor);
 
 	// Output color, with the alpha component

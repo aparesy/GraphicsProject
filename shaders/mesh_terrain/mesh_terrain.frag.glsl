@@ -164,8 +164,18 @@ void main()
 	// Exponential distance fog
 	float fog_dist = length(camera_position - fragment.position);
 	float fog_factor = clamp(exp(-fog_density * fog_dist), 0.0, 1.0);
-	vec3 fog_color = mix(vec3(0.02, 0.03, 0.07), vec3(0.72, 0.80, 0.88), light_intensity);
+	vec3 fog_color = mix(vec3(0.05, 0.07, 0.12), vec3(0.72, 0.80, 0.88), light_intensity);
 	color_shading = mix(fog_color, color_shading, fog_factor);
+
+	// Cloud-zone fog: dissolve mountain geometry inside the cloud band
+	float c_dist   = length(fragment.position.xy - vec2(600.0, 0.0));
+	float c_radius = 1.0 - smoothstep(150.0, 310.0, c_dist);
+	float c_height = smoothstep(120.0, 158.0, fragment.position.z)
+	               * (1.0 - smoothstep(225.0, 258.0, fragment.position.z));
+	float cloud_fog = c_radius * c_height;
+	vec3  cloud_col = mix(vec3(0.48, 0.50, 0.58), vec3(0.90, 0.92, 0.97), light_intensity);
+	cloud_col *= mix(0.35, 1.0, light_intensity);
+	color_shading = mix(color_shading, cloud_col, cloud_fog);
 
 	// Output color, with the alpha component
 	FragColor = vec4(color_shading, material.alpha * color_image_texture.a);

@@ -207,11 +207,30 @@ void scene_structure::initialize()
 
 	// Aurora: large vertical quad at x=900, y in [-1000,1000], z in [100,500]
 	aurora_drawable.initialize_data_on_gpu(mesh_primitive_quadrangle(
-		{900, -1000, 100}, {900,  1000, 100},
+		{900, -1000,   0}, {900,  1000,   0},
 		{900,  1000, 500}, {900, -1000, 500}));
 	aurora_drawable.shader.load(
 		project::path + "shaders/aurora/aurora.vert.glsl",
 		project::path + "shaders/aurora/aurora.frag.glsl");
+
+	// Cloud layers over mountain peak (600, 0), peak ~z=220-280
+	struct cloud_def { float cx,cy,z,sx,sy,alpha; };
+	for (auto const& d : std::vector<cloud_def>{
+		{600,   0, 145, 420, 380, 1.00f},
+		{600,  30, 190, 320, 350, 1.00f},
+		{600, -20, 230, 240, 260, 0.96f},
+		{600,  10, 165, 360, 330, 0.94f},
+	}) {
+		mesh_drawable c;
+		c.initialize_data_on_gpu(mesh_primitive_quadrangle(
+			{d.cx-d.sx, d.cy-d.sy, d.z}, {d.cx+d.sx, d.cy-d.sy, d.z},
+			{d.cx+d.sx, d.cy+d.sy, d.z}, {d.cx-d.sx, d.cy+d.sy, d.z}));
+		c.shader.load(project::path + "shaders/clouds/clouds.vert.glsl",
+		              project::path + "shaders/clouds/clouds.frag.glsl");
+		c.material.alpha = d.alpha;
+		c.material.phong = {1.0f, 0.0f, 0.0f, 1.0f};
+		clouds.push_back(std::move(c));
+	}
 
 	was_day = cycle.is_day();
 
@@ -414,7 +433,7 @@ void scene_structure::display_frame()
 	// Per-mode speed and physics
 	player_camera.translation_speed = creative_mode ? 80.0f : 8.0f;
 	if (!creative_mode) {
-		apply_gravity(0.15f, 10.f);
+		apply_gravity(0.15f, 7.f);
 	} else {
 		cam_zspeed = 0.0f; // no carried velocity in creative
 	}
@@ -528,29 +547,30 @@ void scene_structure::display_frame()
 
 	// Draw all the shapes
 	draw(terrain, environment);
-	
-	draw(tree, environment);
-	draw(cube1, environment);
-	
 	castle_display();
 	tree_display();
 	rock_display();
+
+	// Mountain clouds
+	{
+		uniform_generic_structure u;
+		u.uniform_float["cloud_time"] = timer.t * 0.1f;
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		glDepthMask(GL_FALSE);
+		for (auto& c : clouds)
+			draw(c, environment, 1, false, u);
+		glDepthMask(GL_TRUE);
+		glDisable(GL_BLEND);
+	}
 
 	// Aurora borealis at night (additive blending)
 	if (!cycle.is_day()) {
 		aurora_display();
 	}
 
-	// Animate the second cube in the water
-	cube2.model.translation = { -1.0f, 6.0f+0.1*sin(0.5f*timer.t), -0.8f + 0.1f * cos(0.5f * timer.t)};
-	cube2.model.rotation = rotation_transform::from_axis_angle({1,-0.2,0},Pi/12.0f*sin(0.5f*timer.t));
-	draw(cube2, environment);
-
 	if (gui.display_wireframe) {
 		draw_wireframe(terrain, environment);
-		draw_wireframe(tree, environment);
-		draw_wireframe(cube1, environment);
-		draw_wireframe(cube2, environment);
 	}
 
 }
