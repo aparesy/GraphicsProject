@@ -46,13 +46,28 @@ void scene_structure::initialize()
 
 	// Initialize the shapes of the scene
 	// ***************************************** //
-	castle_position = terrain_data.generate_castle_position(1);
-	tree_position = terrain_data.generate_tree_position(600, castle_position);
+	castle_position = terrain_data.generate_castle_position(4);
+	// Build castle polygons: random sides (8-12), radius (80-150), remove 0-4 vertices
+	for (auto const& cp : castle_position) {
+		castle_t c;
+		c.center = vec3(cp.x, cp.y, terrain_data.evaluate_height(cp.x, cp.y));
+		c.sides  = 8 + (int)(rand_uniform() * 5.0f);
+		c.radius = 80.0f + rand_uniform() * 70.0f;
+		for (int v = 0; v < c.sides; v++) c.verts.push_back(v);
+		int to_remove = (int)(rand_uniform() * 5.0f);
+		for (int r = 0; r < to_remove && (int)c.verts.size() > 4; r++) {
+			int idx2 = (int)(rand_uniform() * c.verts.size());
+			c.verts.erase(c.verts.begin() + idx2);
+		}
+		castles.push_back(c);
+	}
+	// Trees avoid castle centers (radius 220), lake, and each other
+	tree_position = terrain_data.generate_tree_position(600, castle_position, 220.0f);
 	// Exclude trees inside the lake bounds
 	for (auto& p : tree_position)
 		if (std::abs(p.x - 70.0f) < 200.0f && std::abs(p.y + 400.0f) < 200.0f)
 			p.z = 1.0f;
-	random_rotation = terrain_data.generate_random_rotation(nombre_rotations);
+		random_rotation = terrain_data.generate_random_rotation(nombre_rotations);
 
 	gui.display_frame = true;
 
@@ -112,7 +127,7 @@ void scene_structure::initialize()
 	
 	wall.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f,0.0f) , vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 1.0f), vec3(0.0f, 0.0f, 1.0f)));
 	wall.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/brick_wall.jpg", GL_REPEAT, GL_REPEAT);
-	wall.model.scaling = 30.0f;
+	wall.model.scaling = 1.0f;
 
 	wall.material.phong = { 0.4f, 0.6f, 0, 1 };
 	
@@ -181,51 +196,55 @@ void scene_structure::initialize()
 }
 
 
-void scene_structure::castle_display(int nombre_tours) {
-
-	for (int i = 0; i < castle_position.size(); i++) {
-		vec3 a = castle_position[i];
-		tower0.model.translation = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]));
+void scene_structure::castle_display() {
+	int rot_idx = 0;
+	for (auto const& c : castles) {
+		// Central keep (tallest tower)
+		tower0.model.translation = c.center;
 		tower0.model.scaling = 6.0f;
 		draw(tower0, environment);
-		roof0.model.set_rotation(rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), random_rotation[i % nombre_rotations]));
-		roof0.model.scaling = 1.05f;
-		roof2.model.scaling = 1.0f;
-		roof1.model.scaling = 1.0f;
-		roof0.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
-		roof2.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
-		roof1.model.translation = vec3(a[0], a[1], 45.0f + terrain_data.evaluate_height(a[0], a[1]));
-		draw(roof0, environment);
-		draw(roof2, environment);
-		draw(roof1, environment);
-		tower0.model.scaling = 4.0f;
-		roof0.model.scaling = 0.78f;
-		roof2.model.scaling = 0.75f;
-		roof1.model.scaling = 0.75f;
-		float x = a[0] + 40.0f * cos(0);
-		float y = a[1] + 40.0f * sin(0);
-		float z = terrain_data.evaluate_height(x, y);
-		float b;
-		float c;
-		for (int j = 0; j < nombre_tours; j++) {
-			z = terrain_data.evaluate_height(x, y);
-			tower0.model.translation = vec3(x, y, z);
+		roof0.model.set_rotation(rotation_axis_angle(vec3(0,0,1), random_rotation[rot_idx++ % nombre_rotations]));
+		roof0.model.scaling = 1.05f; roof2.model.scaling = 1.0f; roof1.model.scaling = 1.0f;
+		roof0.model.translation = c.center + vec3(0, 0, 45.0f);
+		roof2.model.translation = c.center + vec3(0, 0, 45.0f);
+		roof1.model.translation = c.center + vec3(0, 0, 45.0f);
+		draw(roof0, environment); draw(roof2, environment); draw(roof1, environment);
+
+		int n = (int)c.verts.size();
+		for (int i = 0; i < n; i++) {
+			// Vertex A (current)
+			float angle_a = c.verts[i] * 2.0f * Pi / c.sides;
+			float ax = c.center.x + c.radius * std::cos(angle_a);
+			float ay = c.center.y + c.radius * std::sin(angle_a);
+			float az = terrain_data.evaluate_height(ax, ay);
+
+			// Corner tower at A
+			tower0.model.translation = {ax, ay, az};
+			tower0.model.scaling = 4.0f;
 			draw(tower0, environment);
-			roof0.model.set_rotation(rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), random_rotation[(i + j) % nombre_rotations]));
-			roof0.model.translation = vec3(x, y, z + 31.0f);
-			roof2.model.translation = vec3(x, y, z + 31.0f);
-			roof1.model.translation = vec3(x, y, z + 31.0f);
-			draw(roof0, environment);
-			draw(roof2, environment);
-			draw(roof1, environment);
-			wall.model.set_rotation(rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), j * 2 * Pi / nombre_tours + Pi / 2 + Pi / nombre_tours));
-			b = a[0] + 40.0f * cos((j + 1) * 2 * Pi / nombre_tours);
-			c = a[1] + 40.0f * sin((j + 1) * 2 * Pi / nombre_tours);
-			z = std::max(z, terrain_data.evaluate_height(b, c));
-			wall.model.translation = vec3(x, y, z - 10.0f);
+			roof0.model.set_rotation(rotation_axis_angle(vec3(0,0,1), random_rotation[rot_idx++ % nombre_rotations]));
+			roof0.model.scaling = 0.78f; roof2.model.scaling = 0.75f; roof1.model.scaling = 0.75f;
+			roof0.model.translation = {ax, ay, az + 31.0f};
+			roof2.model.translation = {ax, ay, az + 31.0f};
+			roof1.model.translation = {ax, ay, az + 31.0f};
+			draw(roof0, environment); draw(roof2, environment); draw(roof1, environment);
+
+			// Wall A -> B (next active vertex)
+			float angle_b = c.verts[(i + 1) % n] * 2.0f * Pi / c.sides;
+			float bx = c.center.x + c.radius * std::cos(angle_b);
+			float by = c.center.y + c.radius * std::sin(angle_b);
+			float bz = terrain_data.evaluate_height(bx, by);
+
+			float wall_len   = std::sqrt((bx-ax)*(bx-ax) + (by-ay)*(by-ay));
+			float wall_angle = std::atan2(by - ay, bx - ax);
+			float wall_base  = std::max(az, bz) - 10.0f;
+
+			// scaling_xyz is applied post-rotation (world axes), so Y must equal X
+			// to correctly scale the wall along the rotated direction
+			wall.model.scaling_xyz = {wall_len, wall_len, 30.0f};
+			wall.model.set_rotation(rotation_axis_angle(vec3(0,0,1), wall_angle));
+			wall.model.translation  = {ax, ay, wall_base};
 			draw(wall, environment);
-			x = b;
-			y = c;
 		}
 	}
 }
@@ -308,7 +327,7 @@ void scene_structure::lake_store() {
 	draw(skybox, environment);
 	glDepthMask(GL_TRUE);
 	draw(terrain, environment);
-	castle_display(8);
+	castle_display();
 
 
 	environment.camera_view = store;
@@ -391,8 +410,7 @@ void scene_structure::display_frame()
 	draw(tree, environment);
 	draw(cube1, environment);
 	
-	int nombre_tours = 8;
-	castle_display(nombre_tours);
+	castle_display();
 	tree_display();
 	rock_display();
 

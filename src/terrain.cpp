@@ -57,36 +57,44 @@ float terrain_structure::mountain_height(float x, float y) const
 }
 
 std::vector<cgp::vec3> terrain_structure::generate_castle_position(int N_positions) const {
+    std::vector<vec3> result;
+    float half = length * 0.5f - 200.0f; // margin from terrain edge
+    for (int attempt = 0; attempt < 20000 && (int)result.size() < N_positions; ++attempt) {
+        float x = (rand_uniform() - 0.5f) * 2.0f * half;
+        float y = (rand_uniform() - 0.5f) * 2.0f * half;
+        // Must be far from mountain (600, 0)
+        if (std::sqrt((x-600.0f)*(x-600.0f) + y*y) < 500.0f) continue;
+        // Must be far from lake (70, -400)
+        if (std::sqrt((x-70.0f)*(x-70.0f) + (y+400.0f)*(y+400.0f)) < 350.0f) continue;
+        // Must be far from other castles
+        bool too_close = false;
+        for (auto const& r : result)
+            if (std::sqrt((x-r.x)*(x-r.x) + (y-r.y)*(y-r.y)) < 600.0f) { too_close = true; break; }
+        if (too_close) continue;
+        result.push_back(vec3(x, y, 0.0f));
+    }
+    // Hard fallbacks if rejection sampling didn't converge
+    const vec3 fallbacks[] = { {-700,-700,0}, {-700,700,0}, {200,700,0} };
+    for (int i = (int)result.size(), fi = 0; i < N_positions && fi < 3; ++i, ++fi)
+        result.push_back(fallbacks[fi]);
+    return result;
+}
+
+std::vector<cgp::vec3> terrain_structure::generate_tree_position(int N_positions, std::vector<cgp::vec3> excluded_centers, float exclusion_radius) const {
     std::vector<vec3> v;
+    int n = (int)excluded_centers.size();
     v.resize(N_positions);
     for (int i = 0; i < N_positions; i++) {
-        float x = (rand_uniform() - 0.5f) * 500.0f;
-        float y = (rand_uniform() - 0.5f) * 500.0f;
-        v[i] = vec3(x, y, 0.0f);
+        float x = (rand_uniform() - 0.5f) * (length - 200.0f);
+        float y = (rand_uniform() - 0.5f) * (length - 200.0f);
+        bool valid = true;
+        for (int j = 0; j < n && valid; j++)
+            if (norm(vec2(x - excluded_centers[j].x, y - excluded_centers[j].y)) < exclusion_radius)
+                valid = false;
+        v[i] = valid ? vec3(x, y, 0.0f) : vec3(0.0f, 0.0f, 1.0f);
     }
     return v;
 }
-
-std::vector<cgp::vec3> terrain_structure::generate_tree_position(int N_positions , std::vector<cgp::vec3> castle) const {
-    std::vector<vec3> v;
-    int n = castle.size();
-    v.resize(N_positions);
-    for (int i = 0; i < N_positions; i++) {
-        float x =  (rand_uniform() - 0.5f) * (length - 200.0f);
-        float y =  (rand_uniform() - 0.5f) * (length - 200.0f);
-        bool a = true;
-        int j = 0;
-        vec3 b = vec3(x, y, 0.0f);
-        while (a && (j<n)) {
-            if ((norm(castle[j] - b) < 60.0f) || (((x - 70.0f) < 200.0f) && ((y + 400.0f) < 200.0f))) a = false;
-            j++;
-        }
-        if (a) v[i] = vec3(x, y, 0.0f);
-        else v[i] = vec3(0.0f, 0.0f, 1.0f);
-    }
-    return v;
-}
-
 std::vector<float> terrain_structure::generate_random_rotation(int N) const {
     std::vector<float> v;
     v.resize(N);

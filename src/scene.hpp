@@ -85,6 +85,13 @@ struct scene_structure : cgp::scene_inputs_generic {
 	skybox_drawable skybox;
 	float lake_height;
 	std::vector<cgp::vec3> castle_position;
+	struct castle_t {
+		cgp::vec3 center;
+		float radius;
+		int sides;
+		std::vector<int> verts;
+	};
+	std::vector<castle_t> castles;
 	std::vector<cgp::vec3> tree_position;
 	std::vector<float> random_rotation;
 	struct rock_instance { cgp::vec3 pos; cgp::vec3 scale; float rotation; };
@@ -99,7 +106,7 @@ struct scene_structure : cgp::scene_inputs_generic {
 	void rock_display();
 	void aurora_display();
 	void load_skybox(bool day);
-	void castle_display(int nombre_tours);
+	void castle_display();
 	void tree_display();
 	void lake_display();
 	void lake_store();
