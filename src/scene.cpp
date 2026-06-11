@@ -68,9 +68,6 @@ void scene_structure::initialize()
 
 	lake_height = -45.0f;
 
-	lake.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 1.0f, 0.0f), vec3(0.0f, 1.0f, 0.0f)));
-	lake.model.scaling = 100.0f;
-
 	lake0.initialize(vec3(70.0f, -400.0f, -45.0f));
 	{
 		opengl_shader_structure lake_shader;

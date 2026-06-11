@@ -81,7 +81,6 @@ struct scene_structure : cgp::scene_inputs_generic {
 	mesh_drawable trunk;
 	mesh_drawable branches;
 	mesh_drawable foliage;
-	mesh_drawable lake;
 	lakeframebuffer lake0;
 	skybox_drawable skybox;
 	float lake_height;
