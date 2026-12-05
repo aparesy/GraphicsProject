@@ -1,3 +1,0 @@
-/home/aparesy/Documents/informatique/gitFolders/GraphicsProject/CMakeFiles/project.dir
-/home/aparesy/Documents/informatique/gitFolders/GraphicsProject/CMakeFiles/edit_cache.dir
-/home/aparesy/Documents/informatique/gitFolders/GraphicsProject/CMakeFiles/rebuild_cache.dir

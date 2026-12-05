@@ -4,23 +4,12 @@
 using namespace cgp;
 
 
-int nombre_rotations = 20;
-// Main initialization function called once at program startup
-// Sets up the camera, 3D scene elements, and the image animation system
 void scene_structure::initialize()
 {
-	
-	std::cout << "Start function scene_structure::initialize()" << std::endl;
 
-	 //Set the behavior of the camera and its initial position
-	 
-	 camera_control.initialize(inputs, window); 
-	 camera_control.set_rotation_axis_z(); // camera rotates around z-axis
-	 //   look_at(camera_position, targeted_point, up_direction)
-	 camera_control.look_at(
-	 	{ 5.0f, -4.0f, 3.5f } /* position of the camera in the 3D scene */,
-	 	{0,0,0} /* targeted point in 3D scene */,
-	 	{0,0,1} /* direction of the "up" vector */);
+	camera_control.initialize(inputs, window);
+	camera_control.set_rotation_axis_z();
+	camera_control.look_at({5.0f, -4.0f, 3.5f}, {0,0,0}, {0,0,1});
 
 	camera_projection = camera_projection_perspective{
 		50.0f * Pi/180, // Field of view
@@ -65,9 +54,9 @@ void scene_structure::initialize()
 	for (auto& p : tree_position)
 		if (std::abs(p.x - 70.0f) < 200.0f && std::abs(p.y + 400.0f) < 200.0f)
 			p.z = 1.0f;
-		random_rotation = terrain_data.generate_random_rotation(nombre_rotations);
+	random_rotation = terrain_data.generate_random_rotation(20);
 
-	gui.display_frame = true;
+	gui.display_frame = false;
 
 	mesh terrain_mesh = terrain_data.create_mesh();
 	terrain.initialize_data_on_gpu(terrain_mesh);
@@ -123,11 +112,9 @@ void scene_structure::initialize()
 	roof1.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/wood.jpg", GL_REPEAT, GL_REPEAT);
 	roof1.material.phong = { 0.4f, 0.6f, 0, 1 };
 	
-	wall.initialize_data_on_gpu(mesh_primitive_quadrangle(vec3(0.0f, 0.0f,0.0f) , vec3(1.0f, 0.0f, 0.0f), vec3(1.0f, 0.0f, 1.0f), vec3(0.0f, 0.0f, 1.0f)));
+	wall.initialize_data_on_gpu(mesh_primitive_quadrangle({0,0,0}, {1,0,0}, {1,0,1}, {0,0,1}));
 	wall.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/brick_wall.jpg", GL_REPEAT, GL_REPEAT);
-	wall.model.scaling = 1.0f;
-
-	wall.material.phong = { 0.4f, 0.6f, 0, 1 };
+	wall.material.phong = {0.4f, 0.6f, 0, 1};
 	
 	trunk.initialize_data_on_gpu(mesh_load_file_obj(project::path + "assets/tree/trunk.obj"));
 	trunk.texture.load_and_initialize_texture_2d_on_gpu(project::path + "assets/tree/trunk.png");
@@ -162,19 +149,10 @@ void scene_structure::initialize()
 
 	on_floor = false;
 
-	//wall.model.rotation.from_axis_angle(vec3(1.0f , 1.0f , 1.0f),90.0f);
-
-	// replace day with night if you want
-	image_structure sky_front = image_load_png("assets/sky_day/front.png");
-	image_structure sky_back = image_load_png("assets/sky_day/back.png").mirror_horizontal().mirror_vertical();
-	image_structure sky_right = image_load_png("assets/sky_day/right.png").rotate_90_degrees_clockwise();
-	image_structure sky_left = image_load_png("assets/sky_day/left.png").rotate_90_degrees_counterclockwise();
-	image_structure sky_top = image_load_png("assets/sky_day/top.png");
-	image_structure sky_bottom = image_load_png("assets/sky_day/bottom.png").mirror_horizontal().mirror_vertical();
 	skybox.vao = 0;
 	skybox.vbo_position.clear();
 	skybox.initialize_data_on_gpu();
-	skybox.texture.initialize_cubemap_on_gpu(sky_right, sky_left, sky_front, sky_back, sky_bottom, sky_top);
+	load_skybox(true);
 
 	// Sun billboard (gradient shader, faces camera each frame)
 	sun_sphere.initialize_data_on_gpu(mesh_primitive_quadrangle(
@@ -252,8 +230,6 @@ void scene_structure::initialize()
 	}
 
 	was_day = cycle.is_day();
-
-	std::cout << "End function scene_structure::initialize()" << std::endl;
 }
 
 
@@ -266,7 +242,7 @@ void scene_structure::castle_display() {
 		tower0.model.scaling_xyz = {1.0f, 1.0f, 1.0f};
 		tower0.model.translation = {c.center.x, c.center.y, center_z};
 		draw(tower0, environment);
-		roof0.model.set_rotation(rotation_axis_angle(vec3(0,0,1), random_rotation[rot_idx++ % nombre_rotations]));
+		roof0.model.set_rotation(rotation_axis_angle(vec3(0,0,1), random_rotation[rot_idx++ % (int)random_rotation.size()]));
 		roof0.model.scaling = 1.05f; roof2.model.scaling = 1.0f; roof1.model.scaling = 1.0f;
 		roof0.model.translation = {c.center.x, c.center.y, center_z + 45.0f};
 		roof2.model.translation = {c.center.x, c.center.y, center_z + 45.0f};
@@ -301,7 +277,7 @@ void scene_structure::castle_display() {
 			tower0.model.scaling = 1.0f;
 			tower0.model.scaling_xyz = {4.0f, 4.0f, th / 7.0f};
 			draw(tower0, environment);
-			roof0.model.set_rotation(rotation_axis_angle(vec3(0,0,1), random_rotation[rot_idx++ % nombre_rotations]));
+			roof0.model.set_rotation(rotation_axis_angle(vec3(0,0,1), random_rotation[rot_idx++ % (int)random_rotation.size()]));
 			roof0.model.scaling = 0.78f; roof2.model.scaling = 0.75f; roof1.model.scaling = 0.75f;
 			roof0.model.translation = {ax, ay, tower_tops[i] + 3.0f};
 			roof2.model.translation = {ax, ay, tower_tops[i] + 3.0f};
@@ -334,7 +310,7 @@ void scene_structure::tree_display() {
 	for (int i = 0; i < tree_position.size(); i++) {
 		vec3 a = tree_position[i];
 		if (a[2] < 0.5f) {
-			float r = random_rotation[i % nombre_rotations];
+			float r = random_rotation[i % (int)random_rotation.size()];
 			cgp::rotation_transform redress = rotation_axis_angle(vec3(1.0, 0.0f, 0.0f), Pi / 2);
 			cgp::rotation_transform turn = rotation_axis_angle(vec3(0.0f, 0.0f, 1.0f), r) * redress;
 			vec3 p = vec3(a[0], a[1], terrain_data.evaluate_height(a[0], a[1]) - 0.4f);
@@ -386,33 +362,25 @@ void scene_structure::load_skybox(bool day) {
 }
 
 void scene_structure::lake_store() {
-	//draw(lake, environment);
 	lake0.start_pass_1();
-	//store the initial state of the camera
 	auto store = environment.camera_view;
-	//set camera at the opposite of the lake
-	
-	vec3 tr = -vec3(0.0f, 0.0f, -2 * (player_camera.camera_model.position().z - lake_height));
-	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f , 0.0f ,- lake_height)) ;
-	environment.camera_view = environment.camera_view * mat4::build_diagonal(1.0f, 1.0f, -1.0f, 1.0f);
-	environment.camera_view = environment.camera_view.apply_translation(vec3(0.0f, 0.0f, lake_height));
-	environment.light = player_camera.camera_model.position() + tr;
-	/*environment.camera_view = player_camera.camera_model.matrix_view();
-	environment.light = player_camera.camera_model.position();*/
-	
 
-	// display everything that should be reflected in the lake
-	
-	glDepthMask(GL_FALSE); // disable depth-buffer writing
+	// Mirror view matrix about the lake plane for reflection rendering
+	float cam_z = player_camera.camera_model.position().z;
+	environment.camera_view = environment.camera_view.apply_translation({0.0f, 0.0f, -lake_height});
+	environment.camera_view = environment.camera_view * mat4::build_diagonal(1.0f, 1.0f, -1.0f, 1.0f);
+	environment.camera_view = environment.camera_view.apply_translation({0.0f, 0.0f, lake_height});
+	environment.light = player_camera.camera_model.position() + vec3{0, 0, 2*(cam_z - lake_height)};
+
+	glDepthMask(GL_FALSE);
 	draw(skybox, environment);
 	glDepthMask(GL_TRUE);
 	draw(terrain, environment);
 	castle_display();
 
-
 	environment.camera_view = store;
 	lake0.end_pass_1();
-	lake0.update_screen_size(window.width,window.height);
+	lake0.update_screen_size(window.width, window.height);
 	lake0.start_pass_2();
 	
 }
@@ -458,18 +426,13 @@ void scene_structure::display_frame()
 
 	glfwPollEvents();
 
-	
-
-	// Set the light to the current position of the camera
-    camera_projection.aspect_ratio = window.aspect_ratio();
+	camera_projection.aspect_ratio = window.aspect_ratio();
 	environment.camera_projection = camera_projection.matrix();
-	//environment.camera_view = camera_control.camera_model.matrix_view();
 	environment.camera_view = player_camera.camera_model.matrix_view();
 	environment.light = cycle.is_day() ? cycle.sun_direction() * 800.0f : vec3(0, 0, 500);
-	// Sun intensity drives global scene brightness [0=night, 1=noon]
 	environment.uniform_generic.uniform_float["light_intensity"] = cycle.is_day() ? cycle.sun_intensity() : 0.0f;
 	environment.uniform_generic.uniform_float["fog_density"] = fog_density;
-	
+
 
 	// Draw the 3D reference frame axes if enabled
 	if (gui.display_frame)
@@ -659,8 +622,7 @@ void scene_structure::mouse_move_event()
 {
 	if (!inputs.keyboard.shift)
 		camera_control.action_mouse_move();
-		player_camera.action_mouse_move();
-	
+	player_camera.action_mouse_move();
 }
 void scene_structure::mouse_click_event()
 {
@@ -682,15 +644,8 @@ void scene_structure::idle_frame()
 
 void scene_structure::display_info()
 {
-	std::cout << "\nCAMERA CONTROL:" << std::endl;
-	std::cout << "-----------------------------------------------" << std::endl;
-	// std::cout << camera_control.doc_usage() << std::endl;
+	std::cout << "\nCAMERA CONTROL:\n";
+	std::cout << "-----------------------------------------------\n";
 	std::cout << player_camera.doc_usage() << std::endl;
-	std::cout << "-----------------------------------------------\n" << std::endl;
-
-
-	std::cout << "\nSCENE INFO:" << std::endl;
-	std::cout << "-----------------------------------------------" << std::endl;
-	std::cout << "Example of scene to start a project." << std::endl;
-	std::cout << "-----------------------------------------------\n" << std::endl;
+	std::cout << "-----------------------------------------------\n";
 }
